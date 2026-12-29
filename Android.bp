@@ -51,6 +51,7 @@ filegroup {
     srcs: [
         "src/**/*.java",
         "src/**/*.kt",
+        "cosmic/src/**/*.kt", // Cosmic: themes
     ],
 }
 
@@ -160,12 +161,15 @@ android_library {
     resource_dirs: [
         "res",
         "quickstep/res",
+        "cosmic/res", // Cosmic: themes
 
     ],
+    asset_dirs: ["cosmic/assets"], // Cosmic: themes
     libs: [
         "framework-statsd.stubs.module_lib",
     ],
     static_libs: [
+        "kotlinx_serialization_json", // Cosmic: themes
         "dynamiccolors",
         "LauncherPluginLib",
         "launcher_log_protos_lite",
@@ -289,6 +293,7 @@ android_library {
     min_sdk_version: "current",
     // TODO(b/319712088): re-enable use_resource_processor
     use_resource_processor: false,
+    kotlin_plugins: ["kotlin-serialize-compiler-plugin"], // Cosmic: themes
     kotlincflags: [
         "-Xjvm-default=all",
     ],
@@ -331,6 +336,7 @@ android_library {
     min_sdk_version: "current",
     // TODO(b/319712088): re-enable use_resource_processor
     use_resource_processor: false,
+    kotlin_plugins: ["kotlin-serialize-compiler-plugin"], // Cosmic: themes
     kotlincflags: [
         "-Xjvm-default=all",
     ],

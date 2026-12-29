@@ -135,6 +135,97 @@
 
     </grid-option>
 
+    <!-- Cosmic: taller pages with five places in the dock -->
+    <grid-option
+        launcher:name="4_by_5"
+        launcher:numRows="5"
+        launcher:numColumns="4"
+        launcher:numFolderRows="3"
+        launcher:numFolderColumns="4"
+        launcher:numHotseatIcons="5"
+        launcher:numExtendedHotseatIcons="6"
+        launcher:dbFile="launcher_4_by_5.db"
+        launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
+        launcher:defaultLayoutId="@xml/default_workspace_4x4"
+        launcher:deviceCategory="phone"
+        launcher:numAllAppsRowsForCellHeightCalculation="6"
+        >
+
+        <display-option
+            launcher:name="Tall Phone 4x5"
+            launcher:minWidthDps="406"
+            launcher:minHeightDps="800"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="false" />
+        <display-option
+            launcher:name="Narrow Tall Phone 4x5"
+            launcher:minWidthDps="360"
+            launcher:minHeightDps="730"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="false" />
+
+    </grid-option>
+
+    <grid-option
+        launcher:name="4_by_6"
+        launcher:numRows="6"
+        launcher:numColumns="4"
+        launcher:numFolderRows="3"
+        launcher:numFolderColumns="4"
+        launcher:numHotseatIcons="5"
+        launcher:numExtendedHotseatIcons="6"
+        launcher:dbFile="launcher_4_by_6.db"
+        launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
+        launcher:defaultLayoutId="@xml/default_workspace_4x4"
+        launcher:deviceCategory="phone"
+        launcher:numAllAppsRowsForCellHeightCalculation="7"
+        >
+
+        <display-option
+            launcher:name="Tall Phone 4x6"
+            launcher:minWidthDps="406"
+            launcher:minHeightDps="800"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="true" />
+        <display-option
+            launcher:name="Narrow Tall Phone 4x6"
+            launcher:minWidthDps="360"
+            launcher:minHeightDps="730"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="true" />
+
+    </grid-option>
+
+    <grid-option
+        launcher:name="5_by_6"
+        launcher:numRows="6"
+        launcher:numColumns="5"
+        launcher:numFolderRows="4"
+        launcher:numFolderColumns="4"
+        launcher:numHotseatIcons="5"
+        launcher:numExtendedHotseatIcons="6"
+        launcher:dbFile="launcher_5_by_6.db"
+        launcher:inlineNavButtonsEndSpacing="@dimen/taskbar_button_margin_split"
+        launcher:defaultLayoutId="@xml/default_workspace_5x5"
+        launcher:deviceCategory="phone"
+        launcher:numAllAppsRowsForCellHeightCalculation="7"
+        >
+
+        <display-option
+            launcher:name="Tall Phone 5x6"
+            launcher:minWidthDps="406"
+            launcher:minHeightDps="800"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="false" />
+        <display-option
+            launcher:name="Narrow Tall Phone 5x6"
+            launcher:minWidthDps="360"
+            launcher:minHeightDps="730"
+            launcher:iconImageSize="56"
+            launcher:canBeDefault="false" />
+
+    </grid-option>
+
     <grid-option
         launcher:name="6_by_5"
         launcher:numRows="5"

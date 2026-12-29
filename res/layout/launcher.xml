@@ -35,6 +35,13 @@
             android:contentDescription="@string/home_screen"
             />
 
+        <!-- Cosmic: the active theme's sky, behind the pages -->
+        <app.cosmic.core.CosmicHomeView
+            android:id="@+id/cosmic_home"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            launcher:layout_ignoreInsets="true" />
+
         <!-- The workspace contains 5 screens of cells -->
         <!-- DO NOT CHANGE THE ID -->
         <com.android.launcher3.Workspace
