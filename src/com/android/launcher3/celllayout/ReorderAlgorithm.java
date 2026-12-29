@@ -126,6 +126,8 @@ public class ReorderAlgorithm {
             View ignoreView, ItemConfiguration solution) {
         // Return early if get invalid cell positions
         if (cellX < 0 || cellY < 0) return false;
+        // Cosmic: a theme's parts are not views, so nothing below would notice them.
+        if (mCellLayout.getOccupied().touchesFixed(cellX, cellY, spanX, spanY)) return false;
 
         ArrayList<View> intersectingViews = new ArrayList<>();
         Rect occupiedRect = new Rect(cellX, cellY, cellX + spanX, cellY + spanY);
@@ -291,7 +293,14 @@ public class ReorderAlgorithm {
         if (!fail && clusterRect.left >= 0 && clusterRect.right <= mCellLayout.getCountX()
                 && clusterRect.top >= 0 && clusterRect.bottom <= mCellLayout.getCountY()) {
             foundSolution = true;
-        } else {
+            // Cosmic: nothing may be pushed under a theme's parts either.
+            for (View v : cluster.views) {
+                CellAndSpan c = currentState.map.get(v);
+                foundSolution &= !mCellLayout.getOccupied().touchesFixed(
+                        c.cellX, c.cellY, c.spanX, c.spanY);
+            }
+        }
+        if (!foundSolution) {
             currentState.restore();
         }
 
@@ -431,6 +440,10 @@ public class ReorderAlgorithm {
 
     private boolean isConfigurationRegionOccupied(Rect region, ItemConfiguration configuration,
             View ignoreView) {
+        if (mCellLayout.getOccupied().touchesFixed(
+                region.left, region.top, region.width(), region.height())) {
+            return true;
+        }
         return configuration.map
                 .entrySet()
                 .stream()

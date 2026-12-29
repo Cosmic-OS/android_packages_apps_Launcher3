@@ -63,6 +63,8 @@ import androidx.annotation.IntDef;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.cosmic.core.CosmicStore;
+
 import com.android.launcher3.deviceprofile.DeviceProperties;
 import com.android.launcher3.graphics.ThemeManager;
 import com.android.launcher3.graphics.TintedDrawableSpan;
@@ -128,9 +130,8 @@ public final class Utilities {
      * Returns true if theme is dark.
      */
     public static boolean isDarkTheme(Context context) {
-        Configuration configuration = context.getResources().getConfiguration();
-        int nightMode = configuration.uiMode & Configuration.UI_MODE_NIGHT_MASK;
-        return nightMode == Configuration.UI_MODE_NIGHT_YES;
+        // Cosmic: menus go with the theme rather than with the phone.
+        return !CosmicStore.get(context).getSkin().getValue().getTheme().getLight();
     }
 
     private static boolean sIsRunningInTestHarness = ActivityManager.isRunningInUserTestHarness();

@@ -2,6 +2,8 @@ package com.android.launcher3.util;
 
 import android.graphics.Rect;
 
+import androidx.annotation.Nullable;
+
 import com.android.launcher3.model.data.ItemInfo;
 
 /**
@@ -42,6 +44,33 @@ public class GridOccupancy {
         return false;
     }
 
+    /** Cosmic: cells a theme covers, by column and row. They count as used whatever is marked or cleared. */
+    @Nullable
+    private boolean[][] mFixed;
+
+    public void setFixed(@Nullable boolean[][] fixed) {
+        mFixed = fixed;
+        applyFixed();
+    }
+
+    /** Whether a theme covers any of these cells. */
+    public boolean touchesFixed(int cellX, int cellY, int spanX, int spanY) {
+        if (mFixed == null) return false;
+        for (int x = Math.max(0, cellX); x < cellX + spanX && x < mFixed.length; x++) {
+            for (int y = Math.max(0, cellY); y < cellY + spanY && y < mFixed[x].length; y++) {
+                if (mFixed[x][y]) return true;
+            }
+        }
+        return false;
+    }
+
+    private void applyFixed() {
+        if (mFixed == null) return;
+        for (int x = 0; x < mCountX && x < mFixed.length; x++) {
+            for (int y = 0; y < mCountY && y < mFixed[x].length; y++) cells[x][y] |= mFixed[x][y];
+        }
+    }
+
     public void copyTo(GridOccupancy dest) {
         for (int i = 0; i < mCountX; i++) {
             for (int j = 0; j < mCountY; j++) {
@@ -73,6 +102,7 @@ public class GridOccupancy {
                 cells[x][y] = value;
             }
         }
+        if (!value) applyFixed();
     }
 
     public void markCells(Rect r, boolean value) {

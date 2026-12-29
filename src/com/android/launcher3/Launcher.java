@@ -1076,6 +1076,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
         // When multiple pages are visible or desktop devices, show persistent page indicator
         mWorkspace.getPageIndicator().setShouldAutoHide(!state.hasFlag(FLAG_MULTI_PAGE)
+                && getDeviceProfile().cosmicDock == null // Cosmic: dots stay
                 && !shouldEnableMouseInteractionChanges(mWorkspace.getContext()));
 
         mPrevLauncherState = mStateManager.getCurrentStableState();
@@ -1106,7 +1107,8 @@ public class Launcher extends StatefulActivity<LauncherState>
     public void onStateSetEnd(LauncherState state) {
         super.onStateSetEnd(state);
         getAppWidgetHolder().setStateIsNormal(state == LauncherState.NORMAL);
-        getWorkspace().setClipChildren(!state.hasFlag(FLAG_MULTI_PAGE));
+        // Cosmic: what a theme draws on a page may reach out to the edges of the screen.
+        getWorkspace().setClipChildren(!state.hasFlag(FLAG_MULTI_PAGE) && getDeviceProfile().cosmicDock == null);
 
         finishAutoCancelActionMode();
         removeActivityFlags(ACTIVITY_STATE_TRANSITION_ACTIVE);
@@ -1243,7 +1245,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         mAllAppsController.setupViews(mScrimView, mAppsView);
 
         mWorkspace.getPageIndicator().setShouldAutoHide(
-                !shouldEnableMouseInteractionChanges(mWorkspace.getContext()));
+                getDeviceProfile().cosmicDock == null && !shouldEnableMouseInteractionChanges(mWorkspace.getContext()));
 
         // On desktop, page indicator is always white because it exists in a dark container.
         int pageIndicatorColor = getColor(

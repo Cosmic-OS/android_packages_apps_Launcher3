@@ -22,7 +22,9 @@ import static android.view.accessibility.AccessibilityNodeInfo.ACTION_ACCESSIBIL
 
 import android.content.Context;
 import android.content.res.Resources;
+import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.provider.Settings;
 import android.util.AttributeSet;
 import android.util.TypedValue;
@@ -147,7 +149,11 @@ public class Snackbar extends AbstractFloatingView {
         snackbar.setElevation(res.getDimension(R.dimen.snackbar_elevation));
         int padding = res.getDimensionPixelSize(R.dimen.snackbar_padding);
         snackbar.setPadding(padding, padding, padding, padding);
-        snackbar.setBackgroundResource(R.drawable.round_rect_primary);
+        // Cosmic: a white pill, readable over any wallpaper.
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(Color.WHITE);
+        pill.setCornerRadius(res.getDimension(R.dimen.snackbar_height));
+        snackbar.setBackground(pill);
 
         snackbar.mIsOpen = true;
         BaseDragLayer dragLayer = activity.getDragLayer();
@@ -176,6 +182,8 @@ public class Snackbar extends AbstractFloatingView {
 
         TextView labelView = snackbar.findViewById(R.id.label);
         labelView.setText(labelString);
+        labelView.setTextColor(0xFF111111);
+        ((TextView) snackbar.findViewById(R.id.action)).setTextColor(0xFF1F5FAE);
 
         Button actionView = snackbar.findViewById(R.id.action);
         float actionWidth;
@@ -240,7 +248,7 @@ public class Snackbar extends AbstractFloatingView {
         int totalContentWidth = (int) (labelView.getPaint().measureText(labelString.toString())
                     + actionWidth)
                 + labelView.getPaddingRight() + labelView.getPaddingLeft()
-                + padding * 2;
+                + padding * 4;
         if (totalContentWidth > params.width) {
             // The text doesn't fit in our standard width so update width to accommodate.
             if (totalContentWidth <= maxWidth) {

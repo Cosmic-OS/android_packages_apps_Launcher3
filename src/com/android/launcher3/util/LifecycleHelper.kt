@@ -64,7 +64,11 @@ class LifecycleHelper(
     }
 
     override fun onActivitySaveInstanceState(activity: Activity, bundle: Bundle) {
-        lifecycleRegistry.currentState = Lifecycle.State.CREATED
+        // Launcher also calls onSaveInstanceState() itself when the grid changes, while it is still
+        // resumed. Moving to CREATED then would freeze every Compose animation until the next resume.
+        if (lifecycleRegistry.currentState != Lifecycle.State.RESUMED) {
+            lifecycleRegistry.currentState = Lifecycle.State.CREATED
+        }
         if (activity is BaseActivity && activity.hasBeenResumed()) {
             lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
         }

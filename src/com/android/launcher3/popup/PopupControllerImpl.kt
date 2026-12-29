@@ -60,6 +60,8 @@ constructor(
     }
 
     private fun showForIcon(icon: BubbleTextView): Popup? {
+        // Cosmic: in lists to pick from, holding an app only lets it be carried away.
+        if (icon.getTag(R.id.cosmic_no_menu) != null) return null
         if (PopupContainer.getOpen(activityContext) != null) {
             // There is already an items container open, so don't open this one.
             icon.clearFocus()

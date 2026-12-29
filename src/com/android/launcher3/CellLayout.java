@@ -56,6 +56,9 @@ import androidx.annotation.Px;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 
+import app.cosmic.home.DockLayout;
+import app.cosmic.home.GridCells;
+
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.LauncherSettings.Favorites;
 import com.android.launcher3.accessibility.DragAndDropAccessibilityDelegate;
@@ -163,6 +166,13 @@ public class CellLayout extends ViewGroup {
     private Paint mVisualizeGridPaint = new Paint();
     private int mGridVisualizationRoundingRadius;
     private float mGridAlpha = 0f;
+
+    /** Cosmic: outlines the free cells and the place something would land; null in previews. */
+    @Nullable
+    private final GridCells mGridCells;
+
+    @Nullable
+    private View mCosmicPrompt;
     private int mGridColor = 0;
     protected float mSpringLoadedProgress = 0f;
     private float mScrollProgress = 0f;
@@ -317,6 +327,7 @@ public class CellLayout extends ViewGroup {
             mDragOutlineAnims[i] = anim;
         }
 
+        mGridCells = GridCells.of(context);
         mShortcutsAndWidgets = new ShortcutAndWidgetContainer(context, mContainerType);
         mShortcutsAndWidgets.setCellDimensions(mCellWidth, mCellHeight, mCountX, mCountY,
                 mBorderSpace);
@@ -440,6 +451,8 @@ public class CellLayout extends ViewGroup {
         mCountY = y;
         mOccupied = new GridOccupancy(mCountX, mCountY);
         mTmpOccupied = new GridOccupancy(mCountX, mCountY);
+        mOccupied.setFixed(mThemeCells);
+        mTmpOccupied.setFixed(mThemeCells);
         mShortcutsAndWidgets.setCellDimensions(mCellWidth, mCellHeight, mCountX, mCountY,
                 mBorderSpace);
         requestLayout();
@@ -567,7 +580,10 @@ public class CellLayout extends ViewGroup {
             canvas.restore();
         }
 
-        if (mVisualizeCells || mVisualizeDropLocation) {
+        if (mGridCells != null) {
+            mGridCells.draw(canvas, this, mOccupied, mGridAlpha,
+                    mDragOutlines, mDragOutlineAlphas);
+        } else if (mVisualizeCells || mVisualizeDropLocation) {
             visualizeGrid(canvas);
         }
     }
@@ -616,6 +632,98 @@ public class CellLayout extends ViewGroup {
             mScrollProgress = Math.abs(progress);
             updateBgAlpha();
         }
+    }
+
+    /** Cosmic: what an empty page offers, under where its apps and widgets go. */
+    public void setCosmicPrompt(@Nullable View prompt) {
+        if (mCosmicPrompt != null) super.removeView(mCosmicPrompt);
+        mCosmicPrompt = prompt;
+        if (prompt != null) {
+            super.addView(prompt, 0, generateDefaultLayoutParams());
+            onCosmicItemsChanged();
+        }
+    }
+
+    @Nullable
+    public View getCosmicPrompt() {
+        return mCosmicPrompt;
+    }
+
+    /** Cosmic: a theme's own things on this page, under its apps and widgets. */
+    @Nullable
+    private View mThemePage;
+    /** Cosmic: the cells those cover, by column and row. */
+    @Nullable
+    private boolean[][] mThemeCells;
+    /** Cosmic: where a theme's dock puts its apps, and its button for all of them. */
+    @Nullable
+    private DockLayout mDock;
+    @Nullable
+    private View mDockButton;
+
+    public void setThemePage(View page) {
+        mThemePage = page;
+        super.addView(page, 0, generateDefaultLayoutParams());
+        page.setAlpha(mShortcutsAndWidgets.getAlpha());
+    }
+
+    /**
+     * Cosmic: nothing can be put on these cells. Returns false if something is on one of them, and then
+     * leaves everything as it was.
+     */
+    public boolean setThemeCells(@Nullable boolean[][] cells) {
+        GridOccupancy next = new GridOccupancy(mCountX, mCountY);
+        next.setFixed(cells);
+        for (int i = 0; i < mShortcutsAndWidgets.getChildCount(); i++) {
+            CellLayoutLayoutParams lp =
+                    (CellLayoutLayoutParams) mShortcutsAndWidgets.getChildAt(i).getLayoutParams();
+            if (next.touchesFixed(lp.getCellX(), lp.getCellY(), lp.cellHSpan, lp.cellVSpan)) return false;
+        }
+        mThemeCells = cells;
+        mOccupied = next;
+        for (int i = 0; i < mShortcutsAndWidgets.getChildCount(); i++) {
+            markCellsAsOccupiedForView(mShortcutsAndWidgets.getChildAt(i));
+        }
+        mTmpOccupied = new GridOccupancy(mCountX, mCountY);
+        mTmpOccupied.setFixed(cells);
+        invalidate();
+        return true;
+    }
+
+    public void setDock(@Nullable DockLayout dock, @Nullable View button) {
+        mDock = dock;
+        mShortcutsAndWidgets.setDock(dock);
+        if (mDockButton != null) super.removeView(mDockButton);
+        mDockButton = button;
+        if (dock != null) dock.setButtonView(button);
+        if (button != null) super.addView(button, 0, generateDefaultLayoutParams());
+    }
+
+    @Nullable
+    public DockLayout getDock() {
+        return mDock;
+    }
+
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        if (mDock == null || !mDock.getRolls()) return super.dispatchTouchEvent(ev);
+        return mDock.touch(ev, event -> super.dispatchTouchEvent(event));
+    }
+
+    @Nullable
+    public View getDockButton() {
+        return mDockButton;
+    }
+
+    void onIconsAlphaChanged(float alpha) {
+        if (mThemePage != null) mThemePage.setAlpha(alpha);
+    }
+
+    /** Cosmic: called when something was put on this page or taken off it. */
+    void onCosmicItemsChanged() {
+        if (mCosmicPrompt == null) return;
+        mCosmicPrompt.setVisibility(
+                mShortcutsAndWidgets.getChildCount() == 0 ? View.VISIBLE : View.GONE);
     }
 
     private void setGridAlpha(float gridAlpha) {
@@ -709,6 +817,8 @@ public class CellLayout extends ViewGroup {
     }
 
     public void setFolderLeaveBehindCell(int x, int y) {
+        // Cosmic: in a theme's dock, the folder's own place stays visible instead.
+        if (mDock != null) return;
         View child = getChildAt(x, y);
         mFolderLeaveBehind.setup(getContext(), mActivity, null,
                 child.getMeasuredWidth(), child.getPaddingTop());
@@ -1039,6 +1149,18 @@ public class CellLayout extends ViewGroup {
                 MeasureSpec.makeMeasureSpec(newWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(newHeight, MeasureSpec.EXACTLY));
 
+        for (View under : new View[] {mCosmicPrompt, mThemePage}) {
+            if (under == null) continue;
+            under.measure(
+                    MeasureSpec.makeMeasureSpec(newWidth, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(newHeight, MeasureSpec.EXACTLY));
+        }
+        if (mDock != null && mDockButton != null) {
+            mDockButton.measure(
+                    MeasureSpec.makeMeasureSpec(mDock.getButton().width(), MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(mDock.getButton().height(), MeasureSpec.EXACTLY));
+        }
+
         int maxWidth = mShortcutsAndWidgets.getMeasuredWidth();
         int maxHeight = mShortcutsAndWidgets.getMeasuredHeight();
         if (mFixedWidth > 0 && mFixedHeight > 0) {
@@ -1068,6 +1190,12 @@ public class CellLayout extends ViewGroup {
                 bottom + mTempRect.bottom + getPaddingBottom());
 
         mShortcutsAndWidgets.layout(left, top, right, bottom);
+        if (mCosmicPrompt != null) mCosmicPrompt.layout(left, top, right, bottom);
+        if (mThemePage != null) mThemePage.layout(left, top, right, bottom);
+        if (mDock != null && mDockButton != null) {
+            Rect place = mDock.getButton();
+            mDockButton.layout(left + place.left, top + place.top, left + place.right, top + place.bottom);
+        }
     }
 
     /**
@@ -1896,6 +2024,12 @@ public class CellLayout extends ViewGroup {
         final int hStartPadding = getPaddingLeft()
                 + (int) Math.ceil(getUnusedHorizontalSpace() / 2f);
         final int vStartPadding = getPaddingTop();
+
+        if (mDock != null) {
+            mDock.placeOf(cellX, resultRect);
+            resultRect.offset(hStartPadding, vStartPadding);
+            return;
+        }
 
         int x = hStartPadding + (cellX * mBorderSpace.x) + (cellX * cellWidth)
                 + getTranslationXForCell(cellX, cellY);

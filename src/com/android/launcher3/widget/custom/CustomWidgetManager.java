@@ -32,17 +32,23 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import app.cosmic.home.PieceKind;
+
+import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.dagger.ApplicationContext;
 import com.android.launcher3.dagger.LauncherAppSingleton;
 import com.android.launcher3.dagger.LauncherBaseAppComponent;
+import com.android.launcher3.dagger.LauncherComponentProvider;
 import com.android.launcher3.util.DaggerSingletonObject;
 import com.android.launcher3.util.DaggerSingletonTracker;
 import com.android.launcher3.util.PluginManagerWrapper;
 import com.android.launcher3.util.SafeCloseable;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.systemui.plugins.CustomWidgetPlugin;
 import com.android.systemui.plugins.PluginLifecycleManager;
 import com.android.systemui.plugins.PluginListener;
+
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -66,6 +72,8 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
     public static final DaggerSingletonObject<CustomWidgetManager> INSTANCE =
             new DaggerSingletonObject<>(LauncherBaseAppComponent::getCustomWidgetManager);
 
+    private static final int MAX_PIECE_SPAN = 20;
+
     private final Context mContext;
     private final HashMap<ComponentName, CustomWidget> mWidgets = new HashMap<>();
     private final List<CustomAppWidgetProviderInfo> mInfos = new ArrayList<>();
@@ -80,6 +88,11 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
             DaggerSingletonTracker tracker) {
         mContext = context;
         mAppWidgetManager = AppWidgetManager.getInstance(context);
+
+        // Cosmic: first, so that widget ids follow PieceKind's order.
+        for (PieceKind kind : PieceKind.values()) {
+            getAndAddInfo(kind.component(mContext));
+        }
 
         pluginManager.addPluginListener(this, CustomWidgetPlugin.class, true);
         tracker.addCloseable(() -> pluginManager.removePluginListener(this));
@@ -134,6 +147,14 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
      * Creates a view corresponding to the [info] using [context]
      */
     public AppWidgetHostView createView(Context context, LauncherAppWidgetProviderInfo info) {
+        if (PieceKind.of(info.provider) != null) {
+            // Cosmic: drawn by the launcher itself, see LauncherAppWidgetHostView.getDefaultView().
+            LauncherAppWidgetHostView view = LauncherComponentProvider.get(context)
+                    .getWidgetViewFactory().createView(context);
+            view.setAppWidget(CUSTOM_WIDGET_ID, info);
+            view.updateAppWidget(null);
+            return view;
+        }
         CustomWidget widget = mWidgets.get(info.provider);
         return widget != null ? widget.createView(context, info) : new AppWidgetHostView(context);
     }
@@ -143,6 +164,12 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
      */
     @NonNull
     public Stream<CustomAppWidgetProviderInfo> stream() {
+        InvariantDeviceProfile idp = InvariantDeviceProfile.INSTANCE.get(mContext);
+        for (CustomAppWidgetProviderInfo info : mInfos) {
+            if (PieceKind.of(info.provider) == null) continue;
+            describePiece(info);
+            info.initSpans(mContext, idp);
+        }
         return mInfos.stream();
     }
 
@@ -178,8 +205,13 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
             if (info.provider.equals(cn)) return info;
         }
 
-        List<AppWidgetProviderInfo> providers = mAppWidgetManager
-                .getInstalledProvidersForProfile(Process.myUserHandle());
+        // Cosmic: a copy of one of our own groups the pieces under Cosmic in the widget list.
+        List<AppWidgetProviderInfo> providers = PieceKind.of(cn) == null ? List.of()
+                : mAppWidgetManager.getInstalledProvidersForPackage(
+                        mContext.getPackageName(), Process.myUserHandle());
+        if (providers.isEmpty()) {
+            providers = mAppWidgetManager.getInstalledProvidersForProfile(Process.myUserHandle());
+        }
         if (providers.isEmpty()) return null;
         Parcel parcel = Parcel.obtain();
         providers.get(0).writeToParcel(parcel, 0);
@@ -189,7 +221,20 @@ public class CustomWidgetManager implements PluginListener<CustomWidgetPlugin> {
 
         info.provider = cn;
         info.initialLayout = 0;
+        describePiece(info);
         mInfos.add(info);
         return info;
+    }
+
+    /** Cosmic: placing a widget overwrites its provider's size, so this is redone for each listing. */
+    private void describePiece(CustomAppWidgetProviderInfo info) {
+        PieceKind kind = PieceKind.of(info.provider);
+        if (kind == null) return;
+        PieceKind.describe(info, kind, mContext);
+        info.spanX = kind.getWidth();
+        info.spanY = kind.getHeight();
+        info.minSpanX = kind.getMinWidth();
+        info.minSpanY = kind.getMinHeight();
+        info.maxSpanX = info.maxSpanY = MAX_PIECE_SPAN;
     }
 }

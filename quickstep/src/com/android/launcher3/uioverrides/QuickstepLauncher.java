@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.uioverrides;
 
+import androidx.savedstate.ViewTreeSavedStateRegistryOwner;
+import androidx.lifecycle.ViewTreeLifecycleOwner;
 import static android.app.ActivityTaskManager.INVALID_TASK_ID;
 import static android.os.Trace.TRACE_TAG_APP;
 import static android.view.Display.DEFAULT_DISPLAY;
@@ -118,6 +120,13 @@ import androidx.annotation.AnyThread;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+
+import app.cosmic.core.CosmicHomeView;
+import app.cosmic.drawer.CosmicDrawer;
+import app.cosmic.drawer.DrawerMenu;
+import app.cosmic.home.CosmicHome;
+import app.cosmic.home.PinchController;
+import app.cosmic.ui.HomeMenu;
 
 import com.android.app.viewcapture.ViewCaptureFactory;
 import com.android.launcher3.AbstractFloatingView;
@@ -571,6 +580,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
                 || container == CONTAINER_ALL_APPS_PREDICTION)) {
             shortcuts.add(ADD_TO_HOME_SCREEN);
         }
+        if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
+            shortcuts.addAll(DrawerMenu.INSTANCE.getEntries());
+        }
         shortcuts.add(DONT_SUGGEST_APP);
         shortcuts.add(PRIVATE_PROFILE_INSTALL);
         if (Flags.enablePrivateSpace()) {
@@ -677,6 +689,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     public void onDestroy() {
+        getCosmicHome().getEnv().close();
         if (mAppTransitionManager != null) {
             mAppTransitionManager.onActivityDestroyed();
         }
@@ -717,7 +730,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
             case HINT_STATE_ORDINAL: {
                 Workspace<?> workspace = getWorkspace();
                 getStateManager().goToState(NORMAL);
-                if (workspace.getNextPage() != Workspace.DEFAULT_PAGE) {
+                if (workspace.getNextPage() != workspace.getDefaultPage()) {
                     workspace.post(workspace::moveToDefaultScreen);
                 }
                 break;
@@ -776,6 +789,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
         ArrayList<TouchController> list = new ArrayList<>();
         list.add(getDragController());
+        list.add(new PinchController(this));
         BiConsumer<AnimatorSet, Long> splitAnimator = (animatorSet, duration) ->
                 animatorSet.play(mSplitSelectStateController.getSplitAnimationController()
                         .createPlaceholderDismissAnim(this, LAUNCHER_SPLIT_SELECTION_EXIT_HOME,
@@ -830,9 +844,70 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         return new QuickstepAtomicAnimationFactory(this);
     }
 
+    /** Cosmic: whether this was made with dark colours for its theme, or null if the phone decided. */
+    @Nullable
+    private Boolean mMadeForNight;
+
+    @Nullable
+    public Boolean getMadeForNight() {
+        return mMadeForNight;
+    }
+
+    @Override
+    protected void attachBaseContext(Context base) {
+        super.attachBaseContext(base);
+        mMadeForNight = CosmicHome.wantsNight(base);
+        if (mMadeForNight == null) return;
+        Configuration colours = new Configuration();
+        colours.uiMode = mMadeForNight
+                ? Configuration.UI_MODE_NIGHT_YES : Configuration.UI_MODE_NIGHT_NO;
+        applyOverrideConfiguration(colours);
+    }
+
+    @Override
+    protected void inflateRootView(int layoutId) {
+        super.inflateRootView(layoutId);
+        // Cosmic: made again, the window's own view still points at the instance that is gone, and
+        // what Compose draws would follow that one.
+        ViewTreeLifecycleOwner.set(getRootView(), this);
+        ViewTreeSavedStateRegistryOwner.set(getRootView(), this);
+    }
+
+    /** Cosmic: Home closes Customise as it does anything else that is open. */
+    private void closeCosmicSheet(Intent intent) {
+        if (Intent.ACTION_MAIN.equals(intent.getAction())) getCosmicHome().getEnv().setSheet(null);
+    }
+
+    /** Cosmic: the theme's sky and everything that belongs to it. */
+    public CosmicHomeView getCosmicHome() {
+        return findViewById(R.id.cosmic_home);
+    }
+
+    @Override
+    public void showDefaultOptions(float x, float y) {
+        // Cosmic: its own menu, unless apps are being chosen for a split screen.
+        if (isSplitSelectionActive()) {
+            super.showDefaultOptions(x, y);
+        } else {
+            HomeMenu.INSTANCE.show(this, x, y);
+        }
+    }
+
+    @Override
+    protected void onStateBack() {
+        // Cosmic: back leaves a category of the drawer first.
+        CosmicDrawer drawer = isInState(ALL_APPS) ? getAppsView().getCosmic() : null;
+        if (drawer != null && drawer.onBack()) {
+            getAllAppsController().animateAllAppsToNoScale();
+        } else {
+            super.onStateBack();
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getCosmicHome().start(this);
         if (savedInstanceState != null) {
             mPendingSplitSelectInfo = ObjectWrapper.unwrap(
                     savedInstanceState.getIBinder(PENDING_SPLIT_SELECT_INFO));
@@ -955,6 +1030,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     protected void onResume() {
         super.onResume();
+        getCosmicHome().getEnv().onResume();
 
         if (mLauncherUnfoldAnimationController != null) {
             mLauncherUnfoldAnimationController.onResume();
@@ -1001,6 +1077,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
 
     @Override
     protected void onNewIntent(Intent intent) {
+        closeCosmicSheet(intent);
         boolean intentHasGestureNavContract = GestureNavContract.canBuildFromIntent(intent);
         super.onNewIntent(intent);
         var conn = mSysUIConnectionTracker.getActiveComponent().getValue();
@@ -1400,6 +1477,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void finishBindingItems(IntSet pagesBoundFirst) {
         super.finishBindingItems(pagesBoundFirst);
+        getCosmicHome().getEdits().onPagesChanged();
         // Instantiate and initialize WellbeingModel now that its loading won't interfere with
         // populating workspace.
         // TODO: Find a better place for this

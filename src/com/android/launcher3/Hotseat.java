@@ -41,6 +41,11 @@ import android.widget.FrameLayout;
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
 
+import app.cosmic.core.DockSpec;
+import app.cosmic.home.CosmicHome;
+import app.cosmic.home.DockLayout;
+import app.cosmic.home.DockSearch;
+
 import com.android.launcher3.ShortcutAndWidgetContainer.TranslationProvider;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.dagger.LauncherComponentProvider;
@@ -105,6 +110,10 @@ public class Hotseat extends CellLayout implements Insettable {
     private final MultiPropertyFactory mIconsTranslationXFactory;
 
     private final View mQsb;
+
+    /** Cosmic: the theme's search bar, once it has been asked for. */
+    @Nullable
+    private DockSearch mCosmicSearch;
 
     public Hotseat(Context context) {
         this(context, null);
@@ -204,6 +213,11 @@ public class Hotseat extends CellLayout implements Insettable {
         } else {
             setGridSize(dp.getHotseatProfile().getNumShownIcons(), 1);
         }
+        // Cosmic: one row of cells to the launcher. DockLayout gives each its place.
+        setDock(DockLayout.of(getContext(), dp.cosmicDock),
+                dp.cosmicDock == null ? null : DockLayout.newButton(getContext()));
+        setClipChildren(dp.cosmicDock == null);
+        setClipToPadding(dp.cosmicDock == null);
     }
 
     /**
@@ -277,7 +291,22 @@ public class Hotseat extends CellLayout implements Insettable {
         DeviceProfile grid = mActivity.getDeviceProfile();
 
         int topOverlap = 0;
-        if (grid.isVerticalBarLayout()) {
+        onCosmicSkinChanged();
+        setUpCosmicSearch(grid.cosmicDock);
+        if (grid.cosmicDock != null && grid.cosmicDock.rail) {
+            mQsb.setVisibility(GONE);
+            lp.gravity = grid.cosmicDock.left ? Gravity.LEFT : Gravity.RIGHT;
+            lp.width = Utilities.dpToPx(grid.cosmicDock.railWidth)
+                    + (grid.cosmicDock.left ? insets.left : insets.right);
+            lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
+        } else if (grid.cosmicDock != null) {
+            mQsb.setVisibility(GONE);
+            lp.gravity = Gravity.BOTTOM;
+            lp.width = ViewGroup.LayoutParams.MATCH_PARENT;
+            lp.height = grid.cosmicDock.tall
+                    ? Math.round(grid.getDeviceProperties().getHeightPx() * (1 - DockLayout.TALL_TOP / 844f))
+                    : grid.getHotseatProfile().getBarSizePx();
+        } else if (grid.isVerticalBarLayout()) {
             mQsb.setVisibility(GONE);
             lp.height = ViewGroup.LayoutParams.MATCH_PARENT;
             if (grid.isSeascape()) {
@@ -304,6 +333,23 @@ public class Hotseat extends CellLayout implements Insettable {
         setPadding(padding.left, padding.top + topOverlap, padding.right, padding.bottom);
         setLayoutParams(lp);
         InsettableFrameLayout.dispatchInsets(this, insets);
+    }
+
+    /** Cosmic: called when the theme's colours changed but the dock's shape did not. */
+    public void onCosmicSkinChanged() {
+        setBackground(mActivity.getDeviceProfile().cosmicDock == null
+                ? null : CosmicHome.dockBackground(getContext()));
+    }
+
+    private void setUpCosmicSearch(@Nullable DockSpec dock) {
+        boolean show = dock != null && dock.searchHeight > 0;
+        if (show && mCosmicSearch == null) {
+            mCosmicSearch = new DockSearch(getContext());
+            addView(mCosmicSearch);
+        } else if (!show && mCosmicSearch != null) {
+            removeView(mCosmicSearch);
+            mCosmicSearch = null;
+        }
     }
 
     public void setWorkspace(Workspace<?> w) {
@@ -345,6 +391,17 @@ public class Hotseat extends CellLayout implements Insettable {
         super.onMeasure(widthMeasureSpec, heightMeasureSpec);
 
         DeviceProfile dp = mActivity.getDeviceProfile();
+        if (dp.cosmicDock != null) {
+            // The dock's own search bar stays in the hierarchy, where other code expects it.
+            mQsb.measure(makeMeasureSpec(0, MeasureSpec.EXACTLY), makeMeasureSpec(0, MeasureSpec.EXACTLY));
+            if (mCosmicSearch != null) {
+                mCosmicSearch.measure(
+                        makeMeasureSpec(Math.max(0, getMeasuredWidth() - getPaddingLeft() - getPaddingRight()),
+                                MeasureSpec.EXACTLY),
+                        makeMeasureSpec(getPaddingTop(), MeasureSpec.EXACTLY));
+            }
+            return;
+        }
         mQsb.measure(
                 makeMeasureSpec(dp.getHotseatProfile().getQsbWidth(), MeasureSpec.EXACTLY),
                 makeMeasureSpec(dp.getHotseatProfile().getQsbHeight(), MeasureSpec.EXACTLY)
@@ -355,6 +412,13 @@ public class Hotseat extends CellLayout implements Insettable {
     protected void onLayout(boolean changed, int l, int t, int r, int b) {
         super.onLayout(changed, l, t, r, b);
 
+        if (mActivity.getDeviceProfile().cosmicDock != null) {
+            mQsb.layout(0, 0, 0, 0);
+            if (mCosmicSearch != null) {
+                mCosmicSearch.layout(getPaddingLeft(), 0, r - l - getPaddingRight(), getPaddingTop());
+            }
+            return;
+        }
         int qsbMeasuredWidth = mQsb.getMeasuredWidth();
         int left;
         DeviceProfile dp = mActivity.getDeviceProfile();
@@ -460,4 +524,14 @@ public class Hotseat extends CellLayout implements Insettable {
                         && !willAcceptSystemDrag(systemDragInfo)));
     }
 
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent ev) {
+        DockSpec shape = mActivity.getDeviceProfile().cosmicDock;
+        if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && shape != null && shape.tall) {
+            // Cosmic: where this dock lies over the page, only what is on the ring is the dock's.
+            DockLayout dock = getDock();
+            if (dock != null && !dock.takes(ev.getX() - getPaddingLeft(), ev.getY() - getPaddingTop())) return false;
+        }
+        return super.dispatchTouchEvent(ev);
+    }
 }

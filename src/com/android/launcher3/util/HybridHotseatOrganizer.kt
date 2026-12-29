@@ -127,6 +127,8 @@ class HybridHotseatOrganizer(
         }
 
         val hotseatCount = activity.getDeviceProfile().hotseatProfile.numShownIcons
+        // Cosmic: a theme's dock holds what was put there, and closes up around it.
+        val predictedItems = if (activity.getDeviceProfile().cosmicDock != null) emptyList() else predictedItems
 
         pauseFlags = pauseFlags or FLAG_FILL_IN_PROGRESS
         for (rank in 0..<hotseatCount) {

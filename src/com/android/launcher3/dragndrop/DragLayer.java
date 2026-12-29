@@ -44,7 +44,10 @@ import android.view.animation.Interpolator;
 
 import androidx.annotation.Nullable;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.app.animation.Interpolators;
+
 import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.DropTargetBar;
 import com.android.launcher3.Launcher;
@@ -233,6 +236,7 @@ public class DragLayer extends BaseDragLayer<Launcher> implements LauncherOverla
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
+        CosmicHome.onTouch(getContext());
         ev.offsetLocation(getTranslationX(), 0);
         try {
             return super.dispatchTouchEvent(ev);

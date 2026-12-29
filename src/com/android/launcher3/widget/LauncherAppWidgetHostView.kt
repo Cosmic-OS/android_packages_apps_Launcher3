@@ -39,6 +39,7 @@ import android.widget.Advanceable
 import android.widget.RemoteViews
 import androidx.annotation.UiThread
 import androidx.core.view.descendants
+import app.cosmic.home.PieceKind
 import com.android.internal.widget.remotecompose.player.RemoteComposePlayer
 import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.Flags
@@ -169,6 +170,16 @@ open class LauncherAppWidgetHostView(context: Context) :
             Trace.beginAsyncSection(TRACE_METHOD_NAME + info?.provider, appWidgetId)
             Log.i(TAG, "App widget created with id: $appWidgetId")
         }
+    }
+
+    /**
+     * Cosmic: the launcher's own widgets have no [RemoteViews], so what they draw is their default view. The framework
+     * falls back to it whenever it redraws a widget.
+     */
+    override fun getDefaultView(): View {
+        val kind = appWidgetInfo?.let { PieceKind.of(it.provider) } ?: return super.getDefaultView()
+        setPadding(0, 0, 0, 0)
+        return PieceKind.newView(context, kind, preview = appWidgetId == -1)
     }
 
     override fun updateAppWidget(remoteViews: RemoteViews?) {

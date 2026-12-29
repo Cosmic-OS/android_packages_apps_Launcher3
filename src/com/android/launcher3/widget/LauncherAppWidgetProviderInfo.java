@@ -14,6 +14,8 @@ import android.os.UserHandle;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.cosmic.home.PieceKind;
+
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherAppState;
@@ -213,7 +215,8 @@ public class LauncherAppWidgetProviderInfo extends AppWidgetProviderInfo impleme
     }
 
     public boolean isCustomWidget() {
-        return provider.getPackageName().equals(CUSTOM_WIDGET_PACKAGE);
+        return provider.getPackageName().equals(CUSTOM_WIDGET_PACKAGE)
+                || PieceKind.of(provider) != null; // Cosmic: its own, listed under Cosmic.
     }
 
     public int getWidgetFeatures() {

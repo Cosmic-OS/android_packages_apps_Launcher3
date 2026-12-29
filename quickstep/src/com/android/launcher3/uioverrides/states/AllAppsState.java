@@ -16,7 +16,10 @@
 package com.android.launcher3.uioverrides.states;
 
 import static com.android.launcher3.Utilities.shouldReduceWorkspaceBlurUsage;
+import static com.android.app.animation.Interpolators.DECELERATE_2;
 import static com.android.launcher3.logging.StatsLogManager.LAUNCHER_STATE_ALLAPPS;
+
+import app.cosmic.home.CosmicHome;
 
 import com.android.internal.jank.Cuj;
 import com.android.launcher3.DeviceProfile;
@@ -119,8 +122,25 @@ public class AllAppsState extends LauncherState {
         return new ScaleAndTranslation(scale, NO_OFFSET, NO_OFFSET);
     }
 
+    /** Cosmic: the home screen makes room for the drawer, and its sky stays as it is under a veil. */
+    private static boolean isCosmic(ActivityContext context) {
+        return context.getDeviceProfile().cosmicDock != null;
+    }
+
+    @Override
+    public PageAlphaProvider getWorkspacePageAlphaProvider(Launcher launcher) {
+        if (!isCosmic(launcher)) return super.getWorkspacePageAlphaProvider(launcher);
+        return new PageAlphaProvider(DECELERATE_2) {
+            @Override
+            public float getPageAlpha(int pageIndex) {
+                return 0;
+            }
+        };
+    }
+
     @Override
     protected float getDepthUnchecked(ActivityContext context) {
+        if (isCosmic(context)) return 0f;
         return Flags.allAppsSurface() || shouldReduceWorkspaceBlurUsage(context.asContext())
                 ? 0f
                 : context.getDeviceProfile().getBottomSheetProfile().getBottomSheetDepth();
@@ -128,12 +148,14 @@ public class AllAppsState extends LauncherState {
 
     @Override
     public boolean shouldBlurWorkspace(Launcher launcher, LauncherState targetState) {
-        return !shouldReduceWorkspaceBlurUsage(launcher) && (targetState == ALL_APPS
+        return !isCosmic(launcher) && !shouldReduceWorkspaceBlurUsage(launcher) && (targetState == ALL_APPS
                 || targetState == NORMAL);
     }
 
     @Override
     public int getVisibleElements(LauncherUiState launcherUiState) {
+        DeviceProfile dp = launcherUiState.getDeviceProfileRef().getValue();
+        if (dp != null && dp.cosmicDock != null) return ALL_APPS_CONTENT | FLOATING_SEARCH_BAR;
         return Flags.allAppsSurface() ? HOTSEAT_ICONS
                 : ALL_APPS_CONTENT | FLOATING_SEARCH_BAR | HOTSEAT_ICONS;
     }
@@ -167,6 +189,7 @@ public class AllAppsState extends LauncherState {
             // No scrim.
             return super.getWorkspaceScrimColor(launcher);
         }
+        if (isCosmic(launcher)) return CosmicHome.veil(launcher);
         return Themes.getAttrColor(launcher, R.attr.allAppsScrimColor);
     }
 }

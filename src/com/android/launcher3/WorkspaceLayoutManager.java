@@ -19,6 +19,8 @@ import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.celllayout.CellPosMapper;
 import com.android.launcher3.celllayout.CellPosMapper.CellPos;
@@ -153,6 +155,7 @@ public interface WorkspaceLayoutManager {
                     + ") to CellLayout");
         }
 
+        CosmicHome.style(child, container != LauncherSettings.Favorites.CONTAINER_DESKTOP);
         child.setHapticFeedbackEnabled(false);
         // The OnLongClickListener starts drag and drop, but search_container_workspace is not
         // draggable. It doesn't implement DraggableView.

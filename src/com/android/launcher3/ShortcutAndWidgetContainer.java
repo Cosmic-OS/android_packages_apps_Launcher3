@@ -38,6 +38,9 @@ import android.view.ViewGroup;
 
 import androidx.annotation.Nullable;
 
+import app.cosmic.home.CosmicHome;
+import app.cosmic.home.DockLayout;
+
 import com.android.launcher3.CellLayout.ContainerType;
 import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.folder.FolderIcon;
@@ -74,6 +77,33 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
     @Nullable
     private TranslationProvider mTranslationProvider = null;
 
+    /** Cosmic: where a theme's dock puts its apps. */
+    @Nullable
+    private DockLayout mDock;
+
+    void setDock(@Nullable DockLayout dock) {
+        mDock = dock;
+        if (dock != null) {
+            // It reaches out of its own bounds.
+            setClipChildren(false);
+            setClipToPadding(false);
+            setClipToOutline(false);
+        }
+        requestLayout();
+    }
+
+    @Override
+    protected boolean drawChild(Canvas canvas, View child, long drawingTime) {
+        if (mDock == null) return super.drawChild(canvas, child, drawingTime);
+        return mDock.drawChild(canvas, child, () -> super.drawChild(canvas, child, drawingTime));
+    }
+
+    @Override
+    public void setAlpha(float alpha) {
+        super.setAlpha(alpha);
+        if (getParent() instanceof CellLayout page) page.onIconsAlphaChanged(alpha);
+    }
+
     public ShortcutAndWidgetContainer(Context context, @ContainerType int containerType) {
         super(context);
         mActivity = ActivityContext.lookupContext(context);
@@ -106,12 +136,25 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
     }
 
     @Override
+    public void onViewAdded(View child) {
+        super.onViewAdded(child);
+        if (getParent() instanceof CellLayout page) page.onCosmicItemsChanged();
+    }
+
+    @Override
+    public void onViewRemoved(View child) {
+        super.onViewRemoved(child);
+        if (getParent() instanceof CellLayout page) page.onCosmicItemsChanged();
+    }
+
+    @Override
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int count = getChildCount();
 
         int widthSpecSize = MeasureSpec.getSize(widthMeasureSpec);
         int heightSpecSize = MeasureSpec.getSize(heightMeasureSpec);
         setMeasuredDimension(widthSpecSize, heightSpecSize);
+        if (mDock != null) mDock.arrange(this, widthSpecSize, heightSpecSize);
 
         for (int i = 0; i < count; i++) {
             View child = getChildAt(i);
@@ -144,6 +187,7 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         } else {
             lp.setup(mCellWidth, mCellHeight, invertLayoutHorizontally(), mCountX, mCountY,
                     mBorderSpace);
+            if (mDock != null) mDock.place(child, lp);
         }
     }
 
@@ -174,6 +218,13 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
         } else {
             lp.setup(mCellWidth, mCellHeight, invertLayoutHorizontally(), mCountX, mCountY,
                     mBorderSpace);
+            if (mDock != null) {
+                mDock.place(child, lp);
+                CosmicHome.padDockItem(child, lp.height, dp.getWorkspaceProfile().getIconSizePx());
+                child.measure(MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY),
+                        MeasureSpec.makeMeasureSpec(lp.height, MeasureSpec.EXACTLY));
+                return;
+            }
             // Center the icon/folder
             int cHeight = getCellContentHeight();
             int cellPaddingY =
@@ -275,6 +326,7 @@ public class ShortcutAndWidgetContainer extends ViewGroup implements FolderIcon.
     protected void dispatchDraw(Canvas canvas) {
         Trace.beginSection("ShortcutAndWidgetContainer#dispatchDraw");
         try {
+            if (mDock != null) mDock.drawUnder(canvas);
             super.dispatchDraw(canvas);
         } finally {
             Trace.endSection();

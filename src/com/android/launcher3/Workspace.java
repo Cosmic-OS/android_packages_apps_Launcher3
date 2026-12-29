@@ -99,6 +99,12 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.ViewCompat;
 
+import app.cosmic.base.CosmicPrefs;
+import app.cosmic.core.DockSpec;
+import app.cosmic.home.CosmicHome;
+import app.cosmic.home.DockEditor;
+import app.cosmic.home.DockRoom;
+
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.accessibility.AccessibleDragListenerAdapter;
 import com.android.launcher3.accessibility.WorkspaceAccessibilityHelper;
@@ -171,6 +177,7 @@ import com.android.launcher3.util.Thunk;
 import com.android.launcher3.util.TraceHelper;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.util.WallpaperOffsetInterpolator;
+import com.android.launcher3.views.Snackbar;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
 import com.android.launcher3.widget.PendingAddWidgetInfo;
@@ -469,8 +476,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         Rect padding = grid.getWorkspaceProfile().getWorkspacePadding();
         setPadding(padding.left, padding.top, padding.right, padding.bottom);
         mInsets.set(insets);
+        // Cosmic: what a theme draws on a page may reach out to the edges of the screen.
+        setClipChildren(grid.cosmicDock == null);
 
-        if (mWorkspaceFadeInAdjacentScreens) {
+        if (mWorkspaceFadeInAdjacentScreens && grid.cosmicDock == null) {
             // In landscape mode the page spacing is set to the default.
             setPageSpacing(grid.getWorkspaceProfile().getEdgeMarginPx());
         } else {
@@ -478,10 +487,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // overhang of the previous / next page into the current page viewport.
             // We assume symmetrical padding in portrait mode.
             int maxInsets = Math.max(insets.left, insets.right);
-            int maxPadding = Math.max(
-                    grid.getWorkspaceProfile().getEdgeMarginPx(), padding.left + 1
-            );
-            setPageSpacing(Math.max(maxInsets, maxPadding));
+            // Cosmic: a rail makes one side wider.
+            int maxPadding = Math.max(grid.getWorkspaceProfile().getEdgeMarginPx(),
+                    Math.max(padding.left, padding.right) + 1);
+            // Cosmic: nothing of a theme's page may be left at the edge when the next one is open.
+            setPageSpacing(grid.cosmicDock == null
+                    ? Math.max(maxInsets, maxPadding) : maxInsets + maxPadding);
         }
 
         updateCellLayoutMeasures();
@@ -500,6 +511,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         lp.topMargin = lp.leftMargin = lp.rightMargin = 0;
         lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
         lp.bottomMargin = grid.getHotseatProfile().getBarSizePx();
+        lp.width = FrameLayout.LayoutParams.MATCH_PARENT;
+        if (grid.cosmicDock != null) {
+            DockRoom.dots(grid.cosmicDock, grid.getDeviceProperties(), lp.bottomMargin, lp,
+                    getResources().getDisplayMetrics());
+        }
         mPageIndicator.setLayoutParams(lp);
     }
 
@@ -710,7 +726,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * Initializes various states for this workspace.
      */
     protected void initWorkspace() {
-        mCurrentPage = DEFAULT_PAGE;
+        mCurrentPage = getDefaultPage();
         setClipToPadding(false);
 
         setupLayoutTransition();
@@ -859,6 +875,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         updatePageScrollValues();
         updateCellLayoutMeasures();
+        CosmicHome.onPageCreated(getContext(), newScreen, screenId);
         return newScreen;
     }
 
@@ -941,7 +958,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     private boolean canRemoveEmptyScreen(int screenId, CellLayout screen) {
         // FIRST_SCREEN_ID can never be removed.
+        // Cosmic: neither can a page that is one of yours, empty or not.
         return screenId > FIRST_SCREEN_ID
+                && !getPersistedWorkspaceScreenIds().contains(screenId)
                 && screen.getShortcutsAndWidgets().getChildCount() == 0
                 && !screen.isDropPending();
     }
@@ -1168,6 +1187,45 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return -1;
     }
 
+    /** Cosmic: the page that Home opens. */
+    public int getDefaultPage() {
+        int page = CosmicPrefs.getInstance(getContext()).getMainPage();
+        return getChildCount() == 0 || page < getChildCount() ? page : DEFAULT_PAGE;
+    }
+
+    public void setDefaultPage(int page) {
+        CosmicPrefs.getInstance(getContext()).setMainPage(page);
+    }
+
+    /** Cosmic: keeps the order of the pages, which stock takes from their ids. */
+    public void persistCurrentScreenOrderSync() {
+        CosmicPrefs.getInstance(getContext()).setScreenOrder(mScreenOrder.toConcatString());
+        CosmicHome.onPagesChanged(mLauncher);
+    }
+
+    /** Cosmic: the pages that stay while nothing is on them. */
+    private IntArray getPersistedWorkspaceScreenIds() {
+        return IntArray.fromConcatString(CosmicPrefs.getInstance(getContext()).getScreenOrder());
+    }
+
+    /** Cosmic: puts a page in another place. The one on show stays on show. */
+    public void movePage(int from, int to) {
+        if (from == to || from < 0 || to < 0 || from >= getChildCount() || to >= getChildCount()) return;
+        int shown = getScreenIdForPageIndex(getNextPage());
+        int main = getScreenIdForPageIndex(getDefaultPage());
+        View page = getChildAt(from);
+        int id = mScreenOrder.get(from);
+        mScreenOrder.removeIndex(from);
+        mScreenOrder.add(to, id);
+        removeView(page);
+        addView(page, to);
+        setDefaultPage(Math.max(0, mScreenOrder.indexOf(main)));
+        updatePageScrollValues();
+        setCurrentPage(Math.max(0, mScreenOrder.indexOf(shown)));
+        updateAccessibilityViewPageDescription();
+        persistCurrentScreenOrderSync();
+    }
+
     public IntArray getScreenOrder() {
         return mScreenOrder;
     }
@@ -1280,6 +1338,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         // Now that we have removed some pages, ensure state description is up to date.
         updateAccessibilityViewPageDescription();
+        CosmicHome.onPagesChanged(mLauncher);
     }
 
     /**
@@ -1490,6 +1549,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     @Override
     protected void onScrollChanged(int l, int t, int oldl, int oldt) {
         super.onScrollChanged(l, t, oldl, oldt);
+        CosmicHome.onPageScroll(this);
 
         // Update the page indicator progress.
         // Unlike from other states, we show the page indicator when transitioning from HINT_STATE.
@@ -2005,7 +2065,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         if (child.getTag() instanceof ItemInfo item) {
             if (child instanceof BubbleTextView btv && !isFileSystemItem(item)) {
-                if (!dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
+                if (!dragOptions.isAccessibleDrag && DockEditor.takesHold(btv)) {
+                    // Cosmic: holding something in a theme's dock edits the dock.
+                    dragOptions.preDragCondition = DockEditor.hold(btv);
+                } else if (!dragOptions.isAccessibleDrag && !dragOptions.isMouseDrag) {
                     Popup popup = mLauncher.getPopupControllerForAppIcons().show(btv);
                     dragOptions.preDragCondition =
                             popup != null ? popup.createPreDragCondition() : null;
@@ -2021,6 +2084,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     dragOptions.preDragCondition = popup.createPreDragCondition();
                 }
             }
+        }
+
+        if (CosmicHome.isLocked(mLauncher)) {
+            // Cosmic: the home screen is locked. Menus still open, nothing moves.
+            child.setVisibility(View.VISIBLE);
+            if (dragOptions.preDragCondition == null) CosmicHome.sayLocked(mLauncher);
+            return null;
         }
 
         dragLayerX += (int) dragOptions.startDragOffset.x;
@@ -2350,6 +2420,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     .log(LauncherEvent.LAUNCHER_ITEM_DROP_FOLDER_CREATED);
             FolderIcon fi = mLauncher.addFolder(target, container, screenId, targetCell[0],
                     targetCell[1]);
+            CosmicHome.nameFolder(mLauncher, fi, destInfo, sourceInfo);
             destInfo.cellX = -1;
             destInfo.cellY = -1;
             sourceInfo.cellX = -1;
@@ -2726,8 +2797,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     public void onNoCellFound(
             View dropTargetLayout, ItemInfo itemInfo, @Nullable InstanceId logInstanceId) {
         int strId = mLauncher.isHotseatLayout(dropTargetLayout)
-                ? R.string.hotseat_out_of_space : R.string.out_of_space;
-        Toast.makeText(mLauncher, mLauncher.getString(strId), Toast.LENGTH_SHORT).show();
+                ? R.string.cosmic_dock_full : R.string.cosmic_no_room_there;
+        Snackbar.show(mLauncher, mLauncher.getString(strId), null);
         StatsLogManager.StatsLogger logger = mStatsLogManager.logger().withItemInfo(itemInfo);
         if (logInstanceId != null) {
             logger = logger.withInstanceId(logInstanceId);
@@ -2815,6 +2886,26 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (value != expectedValue) {
             Log.e(TAG, event + ": Drag contract violated: " + value);
         }
+    }
+
+    /**
+     * Cosmic: takes a page away. What was on it must be gone already.
+     */
+    public void removePage(int screenId) {
+        CellLayout page = mWorkspaceScreens.get(screenId);
+        if (page == null || getChildCount() <= getPanelCount()) return;
+        int current = getNextPage();
+        int removed = indexOfChild(page);
+        int mainScreen = getScreenIdForPageIndex(getDefaultPage());
+        mWorkspaceScreens.remove(screenId);
+        mScreenOrder.removeValue(screenId);
+        removeView(page);
+        setDefaultPage(Math.max(0, mScreenOrder.indexOf(mainScreen)));
+        updatePageScrollValues();
+        setCurrentPage(Math.min(removed < current ? current - 1 : current, getChildCount() - 1));
+        updateAccessibilityViewPageDescription();
+        showPageIndicatorAtCurrentScroll();
+        persistCurrentScreenOrderSync();
     }
 
     void setCurrentDropLayout(CellLayout layout) {
@@ -3103,6 +3194,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Go through the pages and check if the dragged item is inside one of them. This block
         // is responsible for determining whether we need to snap to a different screen.
         int nextPage = getNextPage();
+        DockSpec cosmicDock = mLauncher.getDeviceProfile().cosmicDock;
+        if (cosmicDock != null && cosmicDock.tall) {
+            // Cosmic: only its lower part is for dropping things. The rest lies over the page.
+            mTempRect.top = mTempRect.bottom - Utilities.dpToPx(cosmicDock.height);
+        }
         IntSet pageIndexesToVerify = IntSet.wrap(nextPage - 1,
                 nextPage + (isTwoPanelEnabled() ? 2 : 1));
 
@@ -3248,7 +3344,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     (int) mDragViewVisualCenter[1], minSpanX, minSpanY, spanX, spanY,
                     child, mTargetCell, resultSpan, CellLayout.MODE_DRAG_OVER);
 
-            if (mTargetCell[0] < 0 || mTargetCell[1] < 0) {
+            boolean noRoom = mTargetCell[0] < 0 || mTargetCell[1] < 0;
+            CosmicHome.showNoRoom(mLauncher, noRoom && !mLauncher.isHotseatLayout(mDragTargetLayout));
+            if (noRoom) {
                 mDragTargetLayout.revertTempState();
             } else {
                 setDragMode(DRAG_MODE_REORDER);
@@ -4001,7 +4099,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * Calls {@link #snapToPage(int)} on the {@link #DEFAULT_PAGE}, then requests focus on it.
      */
     public void moveToDefaultScreen() {
-        int page = DEFAULT_PAGE;
+        int page = getDefaultPage();
         if (!workspaceInModalState() && getNextPage() != page) {
             snapToPage(page);
         }

@@ -17,6 +17,8 @@ import android.view.animation.Interpolator;
 import androidx.annotation.AnyThread;
 import androidx.annotation.WorkerThread;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.Workspace;
@@ -168,6 +170,8 @@ public class WallpaperOffsetInterpolator {
     public void syncWithScroll() {
         int numScreens = getNumScrollableScreensExcludingEmpty();
         wallpaperOffsetForScroll(mWorkspace.getScrollX(), numScreens, sTempInt);
+        // Cosmic: its own wallpapers move the same way.
+        CosmicHome.onWallpaperOffset(mWorkspace.getContext(), (float) sTempInt[0] / sTempInt[1]);
         Message msg = Message.obtain(mHandler, MSG_UPDATE_OFFSET, sTempInt[0], sTempInt[1],
                 mWindowToken);
         if (numScreens != mNumScreens) {

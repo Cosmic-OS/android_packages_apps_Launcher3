@@ -31,6 +31,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.WorkerThread;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.launcher3.BaseActivity;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.display.DisplayController;
@@ -116,6 +118,11 @@ public class RotationHelper implements DeviceProfile.OnDeviceProfileChangeListen
         }
     }
 
+    /** Cosmic: some themes keep the phone's home screen upright. */
+    public void onCosmicThemeChanged() {
+        notifyChange();
+    }
+
     public void setStateHandlerRequest(int request) {
         if (mDestroyed || mStateHandlerRequest == request) return;
         mStateHandlerRequest = request;
@@ -199,7 +206,7 @@ public class RotationHelper implements DeviceProfile.OnDeviceProfileChangeListen
                     SCREEN_ORIENTATION_LOCKED : SCREEN_ORIENTATION_UNSPECIFIED;
         } else if (mCurrentStateRequest == REQUEST_LOCK) {
             activityFlags = SCREEN_ORIENTATION_LOCKED;
-        } else if (mIgnoreAutoRotateSettings
+        } else if (mIgnoreAutoRotateSettings && !CosmicHome.staysUpright(mActivity)
                 || mCurrentStateRequest == REQUEST_ROTATE
                 || mForceAllowRotationForTesting
         ) {

@@ -362,7 +362,9 @@ constructor(
         // attaching such widgets
         val isRealWidget =
             (view !is PendingAppWidgetHostView || view.isDeferredWidget()) &&
-                view.getAppWidgetInfo() != null
+                view.getAppWidgetInfo() != null &&
+                // Cosmic: the system's widget service knows nothing of the launcher's own widgets.
+                (view.getAppWidgetInfo() as? LauncherAppWidgetProviderInfo)?.isCustomWidget != true
         if (isRealWidget && views.get(view.getAppWidgetId()) !== view) {
             return recycleExistingView(view).also { views.put(it.getAppWidgetId(), it) }
         }
