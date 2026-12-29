@@ -1,5 +1,6 @@
 package app.cosmic.home
 
+import app.cosmic.drawer.AppUse
 import app.cosmic.base.toComponentKey
 import android.appwidget.AppWidgetManager
 import android.content.ContentValues
@@ -262,7 +263,8 @@ class HomeEdits(private val launcher: QuickstepLauncher) : DragController.DragLi
             .mapNotNull { info -> info.targetComponent?.let { store.getApp(ComponentKey(it, info.user)) } }
         val everyday = everydayApps(launcher).mapNotNull { store.getApp(ComponentKey(it, android.os.Process.myUserHandle())) }
         val hidden = prefs.hiddenApps.firstCached()
-        return (expected + everyday).distinctBy { it.toComponentKey() }.filter { it.toComponentKey().toString() !in hidden }.take(8)
+        val used = AppUse.get(launcher).most(store.apps.toList())
+        return (used + expected + everyday).distinctBy { it.toComponentKey() }.filter { it.toComponentKey().toString() !in hidden }.take(8)
     }
 
     /** Tapping an app in a list puts it on the page in view, or the next that has room. */

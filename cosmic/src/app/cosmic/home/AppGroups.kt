@@ -2,7 +2,7 @@ package app.cosmic.home
 
 import android.content.Context
 import androidx.annotation.StringRes
-import app.cosmic.base.AppKinds
+import app.cosmic.drawer.AppSense
 import com.android.launcher3.R
 import com.android.launcher3.model.data.AppInfo
 
@@ -23,14 +23,8 @@ enum class AppGroup(@StringRes val label: Int, vararg val pots: String) {
     companion object {
         /** The group of each of [apps] that belongs to one. Slow the first time: call it away from the screen's thread. */
         fun sort(context: Context, apps: List<AppInfo>): Map<AppInfo, AppGroup> {
-            val kinds = AppKinds.get(context)
-            val found = HashMap<AppInfo, AppGroup>()
-            entries.forEach { group ->
-                group.pots.forEach { name ->
-                    kinds.of(name, apps).forEach { app -> found.putIfAbsent(app, group) }
-                }
-            }
-            return found
+            val found = AppSense(context).sort(apps)
+            return apps.mapNotNull { app -> found[app.targetPackage]?.let { name -> app to valueOf(name) } }.toMap()
         }
     }
 }

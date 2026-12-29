@@ -123,6 +123,7 @@ import androidx.annotation.RequiresApi;
 
 import app.cosmic.base.CosmicPrefs;
 import app.cosmic.core.CosmicHomeView;
+import app.cosmic.drawer.AppUse;
 import app.cosmic.drawer.CosmicDrawer;
 import app.cosmic.drawer.DrawerMenu;
 import app.cosmic.home.CosmicHome;
@@ -435,6 +436,7 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     @Override
     public void logAppLaunch(StatsLogManager statsLogManager, ItemInfo info,
             InstanceId instanceId) {
+        AppUse.get(this).note(info);
         // If the app launch is from any of the surfaces in AllApps then add the InstanceId from
         // LiveSearchManager to recreate the AllApps session on the server side.
         if (mAllAppsSessionLogId != null && ALL_APPS.equals(

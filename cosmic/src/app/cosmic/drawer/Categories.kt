@@ -33,7 +33,10 @@ class Categories private constructor(private val context: Context) {
 
     init {
         scope.launch {
-            store.state.map { Triple(it.drawer.sortApps, it.drawer.moved, it.drawer.categories) }.distinctUntilChanged().collect { publish() }
+            store.state.map { Triple(it.drawer.sortApps, it.drawer.moved, it.drawer.categories) }.distinctUntilChanged().collect {
+                // What was moved by hand says something about the others too.
+                guess()
+            }
         }
     }
 
@@ -41,12 +44,26 @@ class Categories private constructor(private val context: Context) {
         apps = all
         job?.cancel()
         job = scope.launch {
-            // The rules go by package, and give only one of a package's apps back.
-            val byPackage = AppGroup.sort(context, all).entries.associate { (app, group) -> app.targetPackage to group.name }
-            guesses = all.mapNotNull { app -> byPackage[app.targetPackage]?.let { keyOf(app) to it } }.toMap()
-            publish()
+            guess()
         }
     }
+
+    @Synchronized
+    private fun guess() {
+        val all = apps
+        if (all.isNotEmpty()) {
+            val moved = store.state.value.drawer.moved
+            val taught = all.mapNotNull { app -> moved[keyOf(app)]?.let { app.targetPackage.orEmpty() to it } }.toMap()
+            val byPackage = AppSense.get(context).sort(all, taught)
+            guesses = all.mapNotNull { app -> byPackage[app.targetPackage]?.let { keyOf(app) to it } }.toMap()
+            installed = AppUse.installed(context, all)
+        }
+        publish()
+    }
+
+    /** When each app came onto the phone, by its component. */
+    @Volatile var installed: Map<String, Long> = emptyMap()
+        private set
 
     private fun publish() {
         val drawer = store.state.value.drawer
