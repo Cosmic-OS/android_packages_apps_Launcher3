@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import app.cosmic.base.toComponentKey
 import app.cosmic.core.CosmicStore
 import app.cosmic.core.LocalCosmic
-import app.cosmic.home.whenLoaded
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
@@ -27,21 +26,31 @@ import java.time.LocalDateTime
 
 /** Asks once, on the first start, for a name and for the apps in the dock. Both can be left out. */
 object Welcome {
-    fun showOnce(launcher: QuickstepLauncher) {
+    /** False if there is something to ask, but not yet. */
+    fun showOnce(launcher: QuickstepLauncher): Boolean {
         val store = CosmicStore.get(launcher)
-        if (store.state.value.welcomed || Settings.Secure.getInt(launcher.contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0) == 0) return
-        launcher.whenLoaded {
-            val free = launcher.isInState(LauncherState.NORMAL) && AbstractFloatingView.getTopOpenView(launcher) == null
-            if (free && launcher.hasWindowFocus() && !store.state.value.welcomed) show(launcher, store)
-        }
+        if (store.state.value.welcomed) return true
+        val ready = Settings.Secure.getInt(launcher.contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0) != 0 &&
+            !launcher.isWorkspaceLoading && launcher.model.isModelLoaded() && launcher.hasWindowFocus() &&
+            launcher.isInState(LauncherState.NORMAL) && AbstractFloatingView.getTopOpenView(launcher) == null
+        if (ready) show(launcher, store)
+        return ready
     }
 
     private fun show(launcher: QuickstepLauncher, store: CosmicStore) {
-        // However it is closed, it doesn't come back.
-        CosmicOverlay.show(launcher, "welcome", onClosed = { store.update { it.copy(welcomed = true) } }) { overlay, shown ->
+        CosmicOverlay.show(launcher, "welcome") { overlay, shown ->
             var dock by remember { mutableStateOf(false) }
-            OverlaySheet(overlay, shown, stringResource(if (dock) R.string.cosmic_welcome_dock else R.string.cosmic_welcome_name)) {
-                if (dock) Dock(launcher, store) { overlay.close(true) } else Name(store) { dock = true }
+            // Closed by choice it doesn't come back. Only going home, which may be an accident, leaves it for the next time.
+            val finish = {
+                store.update { it.copy(welcomed = true) }
+                overlay.close(true)
+            }
+            overlay.onBack = {
+                finish()
+                true
+            }
+            OverlaySheet(overlay, shown, stringResource(if (dock) R.string.cosmic_welcome_dock else R.string.cosmic_welcome_name), finish) {
+                if (dock) Dock(launcher, store, finish) else Name(store) { dock = true }
             }
         }
     }

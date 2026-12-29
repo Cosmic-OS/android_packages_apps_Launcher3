@@ -162,12 +162,13 @@ fun BoxScope.OverlaySheet(
     overlay: CosmicOverlay,
     shown: () -> Float,
     title: String?,
+    onClose: () -> Unit = { overlay.close(true) },
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = LocalSheet.current
     Box(
         Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = (shown() * 0.35f).coerceIn(0f, 1f)) }
-            .pointerInput(Unit) { detectTapGestures { overlay.close(true) } },
+            .pointerInput(Unit) { detectTapGestures { onClose() } },
     )
     Column(
         Modifier.align(Alignment.BottomCenter)
@@ -183,7 +184,7 @@ fun BoxScope.OverlaySheet(
         if (title != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Label(title, 21.sp, colors.ink, Modifier.weight(1f), weight = FontWeight.Normal, maxLines = 2)
-                RoundTap("x", stringResource(R.string.cosmic_close)) { overlay.close(true) }
+                RoundTap("x", stringResource(R.string.cosmic_close)) { onClose() }
             }
         }
         content()

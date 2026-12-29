@@ -80,8 +80,10 @@ class CosmicHomeView @JvmOverloads constructor(
         launcher.lifecycleScope.launch { followPhoneWallpaper(launcher) }
         launcher.lifecycleScope.launch {
             launcher.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-                delay(700)
-                Welcome.showOnce(launcher)
+                repeat(20) {
+                    delay(700)
+                    if (Welcome.showOnce(launcher)) return@repeatOnLifecycle
+                }
             }
         }
         launcher.lifecycleScope.launch(Dispatchers.IO) { env.store.sweepFiles() }
