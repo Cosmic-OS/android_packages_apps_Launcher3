@@ -331,7 +331,8 @@ class CosmicDrawer private constructor(
             })
             setOnClickListener { DrawerSettings.show(launcher) }
         }
-        field.addView(dots, LinearLayout.LayoutParams(size, size))
+        // Easy to hit, without making the field any taller.
+        field.addView(dots, LinearLayout.LayoutParams(size, size).apply { setMargins(0, -size / 4, 0, -size / 4) })
         hasMenu = true
     }
 

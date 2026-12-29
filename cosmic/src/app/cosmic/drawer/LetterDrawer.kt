@@ -97,7 +97,10 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
         list.removeAllViews()
         val had = sections.isNotEmpty()
         sections = apps.groupBy { it.sectionName }.map { (name, some) -> Section(letters.indexOf(name), name, some) }.sortedBy { it.letter }
-        if (!had) reset()
+        if (!had) {
+            ring.held = false
+            ring.set(0f)
+        }
         measureSections()
         prepare()
     }
