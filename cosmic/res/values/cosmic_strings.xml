@@ -9,6 +9,8 @@
     <string name="cosmic_remove">Remove</string>
     <string name="cosmic_cannot_open">This can\'t be opened</string>
     <string name="cosmic_discover">Discover</string>
+    <string name="cosmic_set_discover">Google Discover</string>
+    <string name="cosmic_set_discover_note">Swipe right on the first page to open it</string>
 
     <string name="cosmic_lyra_name">Lyra</string>
     <string name="cosmic_lyra_note">Inside the Ring Nebula. Soft gas, thin serif letters, and the time held in the ring.</string>

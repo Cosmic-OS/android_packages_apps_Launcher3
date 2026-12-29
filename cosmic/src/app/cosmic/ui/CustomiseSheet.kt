@@ -496,6 +496,13 @@ private fun MoreTab() {
     }
     val locked by prefs.lockHomeScreen.get().collectAsState(prefs.lockHomeScreen.firstCached())
     SheetSwitch(stringResource(R.string.cosmic_set_lock), locked, stringResource(R.string.cosmic_set_lock_note)) { prefs.lockHomeScreen.setBlocking(it) }
+    if (launcher.packageManager.getLaunchIntentForPackage(DiscoverSwipe.GOOGLE) != null) {
+        val discover by prefs.discover.get().collectAsState(prefs.discover.firstCached())
+        SheetSwitch(stringResource(R.string.cosmic_set_discover), discover, stringResource(R.string.cosmic_set_discover_note)) { on ->
+            prefs.discover.setBlocking(on)
+            launcher.recreateOverlay()
+        }
+    }
     var adds by remember { mutableStateOf(SessionCommitReceiver.isEnabled(launcher, android.os.Process.myUserHandle())) }
     SheetSwitch(stringResource(R.string.auto_add_shortcuts_label), adds, stringResource(R.string.auto_add_shortcuts_description)) { on ->
         adds = on

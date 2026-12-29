@@ -52,6 +52,7 @@ filegroup {
         "src/**/*.java",
         "src/**/*.kt",
         "cosmic/src/**/*.kt", // Cosmic: themes
+        "cosmic/src/**/*.aidl", // Cosmic: themes
     ],
 }
 

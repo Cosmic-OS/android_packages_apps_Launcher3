@@ -68,9 +68,9 @@ class DiscoverSwipe(private val launcher: QuickstepLauncher) : LauncherOverlayTo
         runCatching { launcher.startActivity(intent, options.toBundle()) }
     }
 
-    private companion object {
+    companion object {
         const val GOOGLE = "com.google.android.googlequicksearchbox"
-        const val OPEN_AT = 0.3f
-        const val FLING_DP = 300f
+        private const val OPEN_AT = 0.3f
+        private const val FLING_DP = 300f
     }
 }

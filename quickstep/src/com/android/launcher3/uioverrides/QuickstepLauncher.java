@@ -121,10 +121,12 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
+import app.cosmic.base.CosmicPrefs;
 import app.cosmic.core.CosmicHomeView;
 import app.cosmic.drawer.CosmicDrawer;
 import app.cosmic.drawer.DrawerMenu;
 import app.cosmic.home.CosmicHome;
+import app.cosmic.home.DiscoverPanel;
 import app.cosmic.home.PinchController;
 import app.cosmic.ui.HomeMenu;
 
@@ -242,6 +244,7 @@ import com.android.quickstep.views.RecentsViewContainer;
 import com.android.quickstep.views.TaskView;
 import com.android.quickstep.window.RecentsSurfaceManager;
 import com.android.systemui.animation.back.FlingOnBackAnimationCallback;
+import com.android.systemui.plugins.shared.LauncherOverlayManager;
 import com.android.systemui.shared.recents.model.Task;
 import com.android.systemui.shared.system.ActivityManagerWrapper;
 import com.android.systemui.unfold.RemoteUnfoldSharedComponent;
@@ -879,6 +882,12 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
     }
 
     /** Cosmic: the theme's sky and everything that belongs to it. */
+    @Override
+    protected LauncherOverlayManager getDefaultOverlay() {
+        return CosmicPrefs.getInstance(this).getDiscover().firstCached()
+                ? new DiscoverPanel(this) : super.getDefaultOverlay();
+    }
+
     public CosmicHomeView getCosmicHome() {
         return findViewById(R.id.cosmic_home);
     }

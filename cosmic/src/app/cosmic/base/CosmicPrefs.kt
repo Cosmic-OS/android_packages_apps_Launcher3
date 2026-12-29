@@ -42,6 +42,9 @@ class CosmicPrefs private constructor(context: Context) {
 
     val lockHomeScreen = flag("lock_home")
 
+    /** Whether Google's Discover is left of the first page. */
+    val discover = flag("discover", standard = true)
+
     val hiddenApps = words("hidden_apps")
 
     /** Whether the drawer opens where it was left. */
