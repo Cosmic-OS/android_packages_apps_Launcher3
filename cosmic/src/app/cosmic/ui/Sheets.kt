@@ -1,0 +1,484 @@
+package app.cosmic.ui
+
+import kotlin.math.roundToInt
+import app.cosmic.glass.glass
+import app.cosmic.glass.GlassKind
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.foundation.layout.offset
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.window.DialogWindowProvider
+import app.cosmic.core.Palette
+import app.cosmic.core.Step
+import com.android.launcher3.R
+import kotlinx.coroutines.delay
+
+/** Colours for menus and dialogs. */
+@Immutable
+data class SheetColors(
+    val sheet: Color,
+    val raised: Color,
+    val ink: Color,
+    val muted: Color,
+    val accent: Color,
+    val onAccent: Color,
+    val ring: Color,
+) {
+    companion object {
+        /** Readable whatever colours the theme has been given, so the place to change them always works. */
+        val Neutral = SheetColors(
+            sheet = Color(0xFF1C1D22),
+            raised = Color(0xFF2B2C32),
+            ink = Color(0xFFF2F2F2),
+            muted = Color(0xFFA6A7AD),
+            accent = Color(0xFFF2F2F2),
+            onAccent = Color(0xFF111111),
+            ring = Color(0x33FFFFFF),
+        )
+
+        /** The theme's colours on dark or pale glass, unless someone has chosen colours that can't be read on it. */
+        fun onGlass(palette: Palette): SheetColors {
+            val sheet = if (palette.dark) lerp(Color(0xFF0D0F18), palette.sheet.copy(red = palette.sheet.red * 0.72f, green = palette.sheet.green * 0.72f, blue = palette.sheet.blue * 0.72f), 0.5f) else palette.sheet
+            val light = maxOf(palette.ink.luminance(), sheet.luminance()) + 0.05f
+            val dark = minOf(palette.ink.luminance(), sheet.luminance()) + 0.05f
+            if (light / dark < 4.5f) return Neutral
+            return of(palette).copy(sheet = sheet, raised = palette.ink.copy(alpha = 0.13f))
+        }
+
+        fun of(palette: Palette) = SheetColors(
+            sheet = palette.sheet,
+            raised = palette.raised,
+            ink = palette.ink,
+            muted = palette.muted,
+            accent = palette.accent,
+            onAccent = palette.onAccent,
+            ring = palette.line,
+        )
+    }
+}
+
+val LocalSheet = compositionLocalOf { SheetColors.Neutral }
+
+/** A centred card in its own window, so the keyboard and back button work without the launcher. */
+@Composable
+fun CosmicDialog(onDismiss: () -> Unit, width: Dp = 320.dp, content: @Composable ColumnScope.() -> Unit) =
+    SheetWindow(onDismiss, scrim = 0.6f) { shown ->
+        Column(
+            Modifier
+                .align(Alignment.Center)
+                .systemBarsPadding()
+                .imePadding()
+                .padding(16.dp)
+                .graphicsLayer {
+                    alpha = shown()
+                    scaleX = 0.96f + 0.04f * shown()
+                    scaleY = scaleX
+                }
+                .widthIn(max = width)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(LocalSheet.current.sheet)
+                // Taps on the card itself must not close it.
+                .pointerInput(Unit) { detectTapGestures { } }
+                .padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+
+/** A panel along the bottom that leaves the home screen in view, for changes that show as they are made. */
+@Composable
+fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
+    SheetWindow(onDismiss, scrim = 0f) { shown ->
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .graphicsLayer { translationY = (1f - shown()) * size.height }
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                .background(LocalSheet.current.sheet)
+                .pointerInput(Unit) { detectTapGestures { } }
+                .navigationBarsPadding()
+                .imePadding()
+                .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+
+/** A pane of glass floating above the lower edge, as tall as [body] and a row of tabs. The home screen steps back for it. */
+@Composable
+fun GlassSheet(onDismiss: () -> Unit, body: Dp, content: @Composable ColumnScope.() -> Unit) =
+    SheetWindow(onDismiss, scrim = 0f) { shown ->
+        Column(
+            Modifier
+                .align(Alignment.BottomCenter)
+                .offset { IntOffset(0, ((1f - shown()) * (body + 200.dp).toPx()).roundToInt()) }
+                .imePadding()
+                .padding(GlassSheetGap)
+                .widthIn(max = 520.dp)
+                .fillMaxWidth()
+                .glass(44.dp, LocalSheet.current.sheet, GlassKind.SHEET)
+                .clip(RoundedCornerShape(44.dp))
+                .pointerInput(Unit) { detectTapGestures { } }
+                .navigationBarsPadding()
+                .padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            content = content,
+        )
+    }
+
+val GlassSheetGap = 10.dp
+
+/** Everything of a [GlassSheet] but its body and the system's bar. */
+val GlassSheetFrame = 76.dp
+
+@Composable
+private fun SheetWindow(
+    onDismiss: () -> Unit,
+    scrim: Float,
+    content: @Composable androidx.compose.foundation.layout.BoxScope.(shown: () -> Float) -> Unit,
+) {
+    val dismiss by rememberUpdatedState(onDismiss)
+    Dialog(onDismiss, DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
+        val shown = remember { Animatable(0f) }
+        LaunchedEffect(Unit) { shown.animateTo(1f, tween(190)) }
+        // The window's own dimming can't be animated with the card.
+        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        SideEffect { window?.setDimAmount(0f) }
+        Box(
+            Modifier
+                .fillMaxSize()
+                .drawBehind { drawRect(Color.Black, alpha = shown.value * scrim) }
+                .pointerInput(Unit) { detectTapGestures { dismiss() } },
+        ) { content { shown.value } }
+    }
+}
+
+@Composable
+fun SheetSwitch(title: String, checked: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
+    val colors = LocalSheet.current
+    val knob by animateFloatAsState(if (checked) 1f else 0f, tween(160), label = "switch")
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .toggleable(checked, interactionSource = null, indication = null, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Label(title, 14.5.sp, colors.ink)
+            note?.let { Label(it, 12.sp, colors.muted, maxLines = 2) }
+        }
+        Box(
+            Modifier.size(44.dp, 26.dp).clip(CircleShape)
+                .background(if (checked) colors.accent else colors.raised).padding(3.dp),
+        ) {
+            Box(
+                Modifier.graphicsLayer { translationX = knob * 18.dp.toPx() }.size(20.dp).clip(CircleShape)
+                    .background(if (checked) colors.onAccent else colors.muted),
+            )
+        }
+    }
+}
+
+@Composable
+fun StepOption(title: String, value: Step, onChange: (Step) -> Unit) {
+    SheetHeading(title)
+    Segments(
+        listOf(
+            Step.SMALL to stringResource(R.string.cosmic_small),
+            Step.MEDIUM to stringResource(R.string.cosmic_medium),
+            Step.LARGE to stringResource(R.string.cosmic_large),
+        ),
+        value,
+        onSelect = onChange,
+    )
+}
+
+/** A number with minus and plus. */
+@Composable
+fun SheetStepper(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+    val colors = LocalSheet.current
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Label(title, 14.5.sp, colors.ink, Modifier.weight(1f))
+        Row(
+            Modifier.clip(RoundedCornerShape(12.dp)).background(colors.raised),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            val fewer = value > range.first
+            val more = value < range.last
+            IconTap(
+                Icons.Rounded.Remove, stringResource(R.string.cosmic_fewer, title),
+                if (fewer) colors.ink else colors.muted.copy(alpha = 0.4f), 18.dp, 40.dp,
+            ) { if (fewer) onChange(value - 1) }
+            Label(value.toString(), 15.sp, colors.ink, Modifier.widthIn(min = 24.dp), align = TextAlign.Center)
+            IconTap(
+                Icons.Rounded.Add, stringResource(R.string.cosmic_more_of, title),
+                if (more) colors.ink else colors.muted.copy(alpha = 0.4f), 18.dp, 40.dp,
+            ) { if (more) onChange(value + 1) }
+        }
+    }
+}
+
+@Composable
+fun SheetTitle(text: String, modifier: Modifier = Modifier) =
+    Label(text, 18.sp, LocalSheet.current.ink, modifier, weight = FontWeight.Medium)
+
+@Composable
+fun SheetHeading(text: String, value: String? = null) {
+    val colors = LocalSheet.current
+    Row(Modifier.fillMaxWidth()) {
+        Label(text, 12.sp, colors.muted, Modifier.weight(1f))
+        value?.let { Label(it, 12.sp, colors.ink) }
+    }
+}
+
+@Composable
+fun SheetNote(text: String) = Label(text, 13.sp, LocalSheet.current.muted, maxLines = 8)
+
+@Composable
+fun SheetButton(text: String, modifier: Modifier = Modifier, primary: Boolean = true, onClick: () -> Unit) {
+    val colors = LocalSheet.current
+    Box(
+        modifier
+            .pressable(onClick = onClick)
+            .fillMaxWidth()
+            .height(46.dp)
+            .clip(CircleShape)
+            .background(if (primary) colors.accent else colors.raised),
+        contentAlignment = Alignment.Center,
+    ) {
+        Label(text, 14.sp, if (primary) colors.onAccent else colors.ink, weight = FontWeight.Medium)
+    }
+}
+
+@Composable
+fun SheetRow(title: String, note: String? = null, checked: Boolean = false, leading: @Composable (() -> Unit)? = null, onClick: () -> Unit) {
+    val colors = LocalSheet.current
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        leading?.invoke()
+        Column(Modifier.weight(1f)) {
+            Label(title, 14.5.sp, colors.ink)
+            note?.let { Label(it, 12.sp, colors.muted, maxLines = 2) }
+        }
+        if (checked) Icon(Icons.Rounded.Check, contentDescription = null, Modifier.size(18.dp), tint = colors.accent)
+    }
+}
+
+/** One of a few choices, side by side. */
+@Composable
+fun <T> Segments(options: List<Pair<T, String>>, selected: T, modifier: Modifier = Modifier, onSelect: (T) -> Unit) {
+    val colors = LocalSheet.current
+    Row(
+        modifier.fillMaxWidth().clip(CircleShape).background(colors.raised).padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+    ) {
+        options.forEach { (value, name) ->
+            val active = value == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (active) colors.accent else Color.Transparent)
+                    .clickable(role = Role.RadioButton) { onSelect(value) }
+                    .semantics { this.selected = active }
+                    .padding(vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Label(name, 14.sp, if (active) colors.onAccent else colors.ink)
+            }
+        }
+    }
+}
+
+/** A plain level, or with [track] a position along a range of colours. [onDone] is called once it is let go. */
+@Composable
+fun SheetSlider(name: String, value: Float, track: List<Color>? = null, onDone: () -> Unit = {}, onChange: (Float) -> Unit) {
+    val colors = LocalSheet.current
+    val update by rememberUpdatedState(onChange)
+    val done by rememberUpdatedState(onDone)
+    val thumb = 22.dp
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(34.dp)
+            .semantics {
+                contentDescription = name
+                progressBarRangeInfo = ProgressBarRangeInfo(value, 0f..1f)
+                setProgress {
+                    update(it.coerceIn(0f, 1f))
+                    done()
+                    true
+                }
+            }
+            .pointerInput(Unit) {
+                val inset = thumb.toPx() / 2
+                detectTapGestures {
+                    update(((it.x - inset) / (size.width - inset * 2)).coerceIn(0f, 1f))
+                    done()
+                }
+            }
+            .pointerInput(Unit) {
+                val inset = thumb.toPx() / 2
+                detectHorizontalDragGestures(onDragEnd = { done() }) { change, _ ->
+                    update(((change.position.x - inset) / (size.width - inset * 2)).coerceIn(0f, 1f))
+                }
+            }
+            .drawBehind {
+                val radius = thumb.toPx() / 2
+                val bar = (if (track == null) 6.dp else 14.dp).toPx()
+                val top = (size.height - bar) / 2
+                val corner = androidx.compose.ui.geometry.CornerRadius(bar / 2)
+                val at = radius + (size.width - radius * 2) * value.coerceIn(0f, 1f)
+                val offset = androidx.compose.ui.geometry.Offset(0f, top)
+                val full = androidx.compose.ui.geometry.Size(size.width, bar)
+                if (track == null) {
+                    drawRoundRect(colors.raised, offset, full, corner)
+                    drawRoundRect(colors.accent, offset, full.copy(width = at), corner)
+                } else {
+                    drawRoundRect(Brush.horizontalGradient(track), offset, full, corner)
+                }
+                drawCircle(colors.accent, radius, androidx.compose.ui.geometry.Offset(at, size.height / 2))
+                drawCircle(colors.sheet, radius * 0.45f, androidx.compose.ui.geometry.Offset(at, size.height / 2))
+            },
+    )
+}
+
+@Composable
+fun SheetField(
+    value: String,
+    onChange: (String) -> Unit,
+    hint: String,
+    modifier: Modifier = Modifier,
+    singleLine: Boolean = true,
+    autoFocus: Boolean = true,
+    imeAction: ImeAction = ImeAction.Done,
+    onDone: () -> Unit = {},
+) {
+    val colors = LocalSheet.current
+    val focus = remember { FocusRequester() }
+    if (autoFocus) {
+        LaunchedEffect(Unit) {
+            // The dialog window has to exist before it can take the keyboard.
+            delay(120)
+            focus.requestFocus()
+        }
+    }
+    BasicTextField(
+        value = value,
+        onValueChange = onChange,
+        modifier = modifier.fillMaxWidth().focusRequester(focus),
+        singleLine = singleLine,
+        textStyle = TextStyle(color = colors.ink, fontSize = 15.sp, fontFamily = LocalFont.current),
+        cursorBrush = SolidColor(colors.accent),
+        keyboardOptions = KeyboardOptions(
+            capitalization = KeyboardCapitalization.Sentences,
+            imeAction = if (singleLine) imeAction else ImeAction.Default,
+        ),
+        keyboardActions = KeyboardActions(onAny = { onDone() }),
+        decorationBox = { field ->
+            Box(
+                Modifier.clip(RoundedCornerShape(12.dp)).background(colors.raised).padding(horizontal = 14.dp, vertical = 12.dp),
+            ) {
+                if (value.isEmpty()) Label(hint, 15.sp, colors.muted, maxLines = 3)
+                field()
+            }
+        },
+    )
+}
+
+/** A rounded square showing a background colour with a dot of the accent. */
+@Composable
+fun SwatchBox(base: Color, accent: Color, active: Boolean, size: Dp = 46.dp) {
+    val colors = LocalSheet.current
+    val shape = RoundedCornerShape(size * 0.32f)
+    Box(
+        Modifier.size(size).clip(shape).background(base)
+            .border(if (active) 2.dp else 1.dp, if (active) colors.accent else colors.ring, shape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(Modifier.size(size * 0.32f).clip(CircleShape).background(accent))
+    }
+}
