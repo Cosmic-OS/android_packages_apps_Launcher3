@@ -19,6 +19,8 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PointF
 import android.graphics.Rect
+import app.cosmic.core.DockSpec
+import app.cosmic.home.DockRoom
 import com.android.launcher3.CellLayout.ContainerType
 import com.android.launcher3.deviceprofile.AllAppsProfile
 import com.android.launcher3.deviceprofile.BottomSheetProfile
@@ -65,6 +67,8 @@ data class DeviceProfile(
     val sysuiProfile: SysuiProfile,
     val dropTargetProfile: DropTargetProfile,
     val taskbarProfile: TaskbarProfile,
+    /** Cosmic: the shape the active theme gives the dock. Null for stock's own. */
+    @JvmField val cosmicDock: DockSpec? = null,
 ) {
 
     val maxAllAppsRowCount: Int
@@ -259,6 +263,10 @@ data class DeviceProfile(
 
     /** Returns the padding for hotseat view */
     fun getHotseatLayoutPadding(context: Context): Rect {
+        cosmicDock?.let {
+            val metrics = context.resources.displayMetrics
+            return DockRoom.around(it, deviceProperties.insets, hotseatProfile.barBottomSpacePx, metrics)
+        }
         val hotseatBarPadding = Rect()
         if (isVerticalBarLayout) {
             // The hotseat icons will be placed in the middle of the hotseat cells.

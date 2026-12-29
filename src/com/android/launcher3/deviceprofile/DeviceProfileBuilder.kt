@@ -18,6 +18,8 @@ package com.android.launcher3.deviceprofile
 
 import android.content.res.Configuration
 import android.content.res.Resources
+import app.cosmic.home.CosmicHome
+import app.cosmic.home.DockRoom
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.DeviceProfile.Companion.DEFAULT_SCALE
 import com.android.launcher3.DeviceProfile.ViewScaleProvider
@@ -313,6 +315,10 @@ class DeviceProfileBuilder(
                 responsiveWorkspaceCellSpec,
             )
 
+        // Cosmic: themes are drawn for a phone held upright. Elsewhere the dock stays stock's.
+        val cosmicDock =
+            if (isVerticalBarLayout || deviceProperties.taskbarConfiguration.isTaskbarPresent) null
+            else CosmicHome.dock(context)
         val isSeascape = deviceProperties.isSeascape(inv)
         val workspaceProfile =
             createWorkspaceProfile(
@@ -330,7 +336,8 @@ class DeviceProfileBuilder(
                 metrics, /*panelCount*/
                 panelCount, /*isSeascape*/
                 isSeascape, /*hotseatProfile*/
-                hotseatProfileInitialValues,
+                hotseatProfileInitialValues, /*cosmicDock*/
+                cosmicDock,
             )
         var allAppsProfile =
             createAllAppsWithResponsive(
@@ -373,6 +380,7 @@ class DeviceProfileBuilder(
                 panelCount, /*mIsScalableGrid*/
                 isScalableGrid,
             )
+                .let { stock -> cosmicDock?.let { DockRoom.bar(it, stock, deviceProperties, metrics) } ?: stock }
         val dropTargetProfile = createDropTargetProfile(res, shouldApplyWidePortraitDimens)
         val sysuiProfile = createSysuiProfile(res, deviceProperties)
 
@@ -392,6 +400,7 @@ class DeviceProfileBuilder(
             sysuiProfile = sysuiProfile,
             dropTargetProfile = dropTargetProfile,
             taskbarProfile = taskbarProfile,
+            cosmicDock = cosmicDock,
         )
     }
 

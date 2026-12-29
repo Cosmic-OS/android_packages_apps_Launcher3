@@ -20,6 +20,8 @@ import android.content.res.Resources
 import android.graphics.Point
 import android.graphics.Rect
 import android.util.DisplayMetrics
+import app.cosmic.core.DockSpec
+import app.cosmic.home.DockRoom
 import com.android.launcher3.DeviceProfile
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.R
@@ -278,6 +280,7 @@ data class WorkspaceProfile(
             panelCount: Int,
             isItemLabelHidden: Boolean,
             metrics: DisplayMetrics,
+            cosmicDock: DockSpec?,
         ): WorkspaceProfile {
 
             val cellLayoutBorderSpacePx =
@@ -367,6 +370,7 @@ data class WorkspaceProfile(
                     hotseatQsbSpace = hotseatProfile.qsbSpace,
                     isQsbInline = isQsbInline,
                 )
+            cosmicDock?.let { DockRoom.pages(it, noInsetWorkspacePadding, deviceProperties, metrics) }
 
             val (workspacePadding, cellLayoutPaddingPx) =
                 insetPadding(
@@ -479,6 +483,7 @@ data class WorkspaceProfile(
             panelCount: Int,
             isSeascape: Boolean,
             hotseatProfile: HotseatProfileInitialValues,
+            cosmicDock: DockSpec? = null,
         ): WorkspaceProfile {
             return createWorkspaceProfileResponsiveGrid(
                 res = res,
@@ -497,6 +502,7 @@ data class WorkspaceProfile(
                 isItemLabelHidden =
                     deviceProperties.deviceConfiguration.isWorkspaceItemsLabelHidden,
                 metrics = metrics,
+                cosmicDock = cosmicDock,
             )
         }
     }
