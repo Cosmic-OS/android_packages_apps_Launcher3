@@ -152,6 +152,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     private float mDotScale;
     private Animator mDotScaleAnim;
 
+    /** Cosmic: folders are drawn at page size, which a theme's dock may have no room for. */
+    private float mCosmicScale = 1f;
+
     private Rect mTouchArea = new Rect();
 
     private float mScaleForReorderBounce = 1f;
@@ -788,8 +791,17 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
     @Override
     public void setReorderBounceScale(float scale) {
         mScaleForReorderBounce = scale;
-        super.setScaleX(scale);
-        super.setScaleY(scale);
+        super.setScaleX(scale * mCosmicScale);
+        super.setScaleY(scale * mCosmicScale);
+    }
+
+    public float getCosmicScale() {
+        return mCosmicScale;
+    }
+
+    public void setCosmicScale(float scale) {
+        mCosmicScale = scale;
+        setReorderBounceScale(mScaleForReorderBounce);
     }
 
     @Override

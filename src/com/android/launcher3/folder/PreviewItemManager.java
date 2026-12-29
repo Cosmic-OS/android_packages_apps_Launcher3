@@ -45,6 +45,10 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
 
+import app.cosmic.home.CosmicHome;
+
+import com.android.launcher3.graphics.PreloadIconDelegate;
+import com.android.launcher3.icons.FastBitmapDrawable;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
@@ -471,6 +475,13 @@ public class PreviewItemManager {
             AppPairIconDrawingParams appPairParams =
                     new AppPairIconDrawingParams(mContext, DISPLAY_FOLDER);
             p.drawable = AppPairIconGraphic.composeDrawable(api, appPairParams);
+            p.drawable.setBounds(0, 0, mIconSize, mIconSize);
+        }
+
+        if (item instanceof ItemInfoWithIcon withIcon
+                && p.drawable instanceof FastBitmapDrawable icon
+                && !(icon.getDelegate() instanceof PreloadIconDelegate)) {
+            p.drawable = CosmicHome.folderItemIcon(mContext, withIcon, icon);
             p.drawable.setBounds(0, 0, mIconSize, mIconSize);
         }
 

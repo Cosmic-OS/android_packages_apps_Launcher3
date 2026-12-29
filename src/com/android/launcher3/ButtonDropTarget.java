@@ -35,6 +35,8 @@ import android.widget.TextView;
 
 import androidx.annotation.VisibleForTesting;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.app.animation.Interpolators;
 import com.android.launcher3.dragndrop.DragController;
 import com.android.launcher3.dragndrop.DragLayer;
@@ -116,6 +118,8 @@ public abstract class ButtonDropTarget extends TextView
         super.onFinishInflate();
         mText = getText();
         setContentDescription(mText);
+        // Cosmic: a white pill that turns red.
+        CosmicHome.styleDropTarget(this);
     }
 
     protected void updateText(int resId) {
@@ -177,6 +181,7 @@ public abstract class ButtonDropTarget extends TextView
 
         d.dragView.setAlpha(DRAG_VIEW_HOVER_OVER_OPACITY);
         setSelected(true);
+        animate().scaleX(1.1f).scaleY(1.1f).setDuration(180);
         if (d.stateAnnouncer != null) {
             d.stateAnnouncer.cancel();
         }
@@ -191,6 +196,7 @@ public abstract class ButtonDropTarget extends TextView
     @Override
     public final void onDragExit(DragObject d) {
         hideTooltip();
+        animate().scaleX(1f).scaleY(1f).setDuration(180);
 
         if (!d.dragComplete) {
             d.dragView.setAlpha(1f);

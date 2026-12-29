@@ -67,6 +67,7 @@ import android.util.AttributeSet;
 import android.util.Log;
 import android.util.Property;
 import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
@@ -80,6 +81,10 @@ import androidx.annotation.Nullable;
 import androidx.annotation.UiThread;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+
+import app.cosmic.drawer.CosmicDrawer;
+import app.cosmic.home.CosmicHome;
+import app.cosmic.home.IconStyle;
 
 import com.android.launcher3.accessibility.BaseAccessibilityDelegate;
 import com.android.launcher3.anim.AnimatedFloat;
@@ -188,7 +193,11 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     private boolean mLayoutHorizontal;
     private final boolean mIsRtl;
-    private final int mIconSize;
+    private int mIconSize;
+
+    /** Cosmic: how the active theme draws this icon; null for the launcher's own look. */
+    @Nullable
+    private IconStyle mCosmicStyle;
 
     // TODO(b/497923081): Restore back to private
     @ViewDebug.ExportedProperty(category = "launcher")
@@ -255,6 +264,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
      * @param visible defines whether we should make the container visible or invisible.
      */
     public void setContainerTextVisibility(boolean visible) {
+        // Cosmic: some themes show names in the dock and some show none on the pages.
+        if (mCosmicStyle != null && !(getParent() instanceof FolderIcon)) visible = mCosmicStyle.label;
         mTextAlphaMultiPropertyFactory.get(TEXT_ALPHA_INDEX_CONTAINER_VISIBILITY).setValue(
                 visible ? 1f : 0f);
     }
@@ -426,6 +437,43 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     protected void onFocusChanged(boolean focused, int direction, Rect previouslyFocusedRect) {
         updateEllipsizeBehavior();
         super.onFocusChanged(focused, direction, previouslyFocusedRect);
+    }
+
+    /** Cosmic: whether this is an icon on a page, in the dock or in one of their folders. */
+    private boolean isOnCosmicHome() {
+        return mDisplay == DISPLAY_WORKSPACE || mDisplay == DISPLAY_FOLDER;
+    }
+
+    /** Cosmic: draws the icon and name afresh, after a change to how they look on the home screen. */
+    public void refreshCosmicIcon() {
+        if (!(getTag() instanceof ItemInfoWithIcon info)) return;
+        mIcon = null; // The app's own picture is the same, so it would be kept.
+        applyIconAndLabel(info);
+    }
+
+    /** Cosmic: takes on the active theme's look, see {@link CosmicHome}. */
+    public void setCosmicStyle(@NonNull IconStyle style) {
+        mCosmicStyle = style;
+        mIconSize = style.iconSize;
+        mLayoutHorizontal = style.horizontal;
+        setCenterVertically(!style.dock && mDeviceProfile.getWorkspaceProfile().getIconCenterVertically());
+        setCompoundDrawablePadding(style.gap);
+        setTextSize(TypedValue.COMPLEX_UNIT_PX, style.textSize);
+        setTypeface(style.typeface);
+        setGravity(style.horizontal
+                ? Gravity.START | Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
+        setBackground(style.newBackground(this));
+        setTextColor(style.ink);
+        mDotParams.setDotColor(style.accent);
+        setCompoundDrawables(null, null, null, null);
+        refreshCosmicIcon();
+        setContainerTextVisibility(style.label);
+        requestLayout();
+    }
+
+    @Nullable
+    public IconStyle getCosmicStyle() {
+        return mCosmicStyle;
     }
 
     public void setHideBadge(boolean hideBadge) {
@@ -629,8 +677,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
     }
 
     private void setStandardIcon(ItemInfoWithIcon info) {
-        FastBitmapDrawable iconDrawable =
-                info.newIcon(getContext(), getIconCreationFlagsForInfo(info));
+        FastBitmapDrawable iconDrawable = dressCosmicIcon(info,
+                info.newIcon(getContext(), getIconCreationFlagsForInfo(info)));
         if (mIsShowingMinimalPopup) {
             iconDrawable.setAnimationEnabled(false);
         }
@@ -648,6 +696,15 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
             return;
         }
         setIcon(iconDrawable);
+    }
+
+    /** Cosmic: the icon as the active theme or the chosen icon pack draws it. */
+    private FastBitmapDrawable dressCosmicIcon(ItemInfoWithIcon info, FastBitmapDrawable icon) {
+        if (mCosmicStyle != null || isOnCosmicHome()) {
+            return CosmicHome.icon(getContext(), mCosmicStyle, info, icon);
+        }
+        return mDisplay == DISPLAY_ALL_APPS || mDisplay == DISPLAY_PREDICTION_ROW
+                ? CosmicDrawer.icon(getContext(), info, icon) : icon;
     }
 
     /**
@@ -737,7 +794,8 @@ public class BubbleTextView extends TextView implements ItemInfoUpdateReceiver,
 
     @UiThread
     public void applyLabel(ItemInfo info) {
-        applyLabel(info.title, info.contentDescription,
+        CharSequence ownLabel = isOnCosmicHome() ? CosmicHome.label(getContext(), info) : null;
+        applyLabel(ownLabel != null ? ownLabel : info.title, info.contentDescription,
                 info instanceof ItemInfoWithIcon infoWithIcon
                 && infoWithIcon.isInactiveArchive(), info.isDisabled());
     }

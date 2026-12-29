@@ -43,6 +43,8 @@ import android.view.animation.Interpolator;
 
 import androidx.annotation.VisibleForTesting;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Flags;
@@ -171,6 +173,9 @@ public class PreviewBackground extends DelegatedCellDrawing {
         TypedArray ta = context.getTheme().obtainStyledAttributes(R.styleable.FolderIconPreview);
         mStrokeColor = ta.getColor(R.styleable.FolderIconPreview_folderIconBorderColor, 0);
         mBgColor = ta.getColor(R.styleable.FolderIconPreview_folderPreviewColor, 0);
+        if (invalidateDelegate instanceof FolderIcon) {
+            mBgColor = CosmicHome.folderColor(context, mBgColor);
+        }
         ta.recycle();
 
         DeviceProfile grid = activity.getDeviceProfile();
@@ -240,6 +245,10 @@ public class PreviewBackground extends DelegatedCellDrawing {
     void setInvalidateDelegate(View invalidateDelegate) {
         mInvalidateDelegate = invalidateDelegate;
         invalidate();
+    }
+
+    public void setBgColor(int color) {
+        mBgColor = color;
     }
 
     public int getBgColor() {
