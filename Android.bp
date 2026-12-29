@@ -343,6 +343,15 @@ android_library {
     ],
 }
 
+// Cosmic: the calendar and the place for the weather, without asking.
+prebuilt_etc {
+    name: "default-permissions_com.android.launcher3",
+    system_ext_specific: true,
+    sub_dir: "default-permissions",
+    src: "cosmic/etc/default-permissions.xml",
+    filename: "default-permissions_com.android.launcher3.xml",
+}
+
 // Build rule for Quickstep app.
 android_app {
     name: "Launcher3QuickStep",
@@ -368,6 +377,7 @@ android_app {
     ],
     required: [
         "privapp_whitelist_com.android.launcher3",
+        "default-permissions_com.android.launcher3",
         "launcher.quickstep.protolog.pb",
     ],
 

@@ -125,7 +125,7 @@
         android:featureFlag="com.android.launcher3.show_files_on_home_screen" />
 
 
-    <!-- Cosmic: the weather and calendar widgets. The calendar and the place are only asked for when wanted. -->
+    <!-- Cosmic: the weather and calendar widgets. The system grants the calendar and the place, see cosmic/etc. -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

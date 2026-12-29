@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What the launcher may use from the first start, for its calendar and weather. Can be taken away in Settings. -->
+<exceptions>
+    <exception package="com.android.launcher3">
+        <permission name="android.permission.READ_CALENDAR" fixed="false" />
+        <permission name="android.permission.ACCESS_COARSE_LOCATION" fixed="false" />
+    </exception>
+</exceptions>
