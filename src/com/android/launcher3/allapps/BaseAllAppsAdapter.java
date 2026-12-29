@@ -76,6 +76,9 @@ public abstract class BaseAllAppsAdapter
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
     public static final int VIEW_TYPE_MASK_ICON = VIEW_TYPE_ICON | VIEW_TYPE_PRIVATE_SPACE_APP_ICON;
 
+    /** Cosmic: an app on a line of its own. Only a holder's type: the item's is VIEW_TYPE_ICON. */
+    public static final int VIEW_TYPE_ICON_LINE = 1 << 29;
+
     public static final int VIEW_TYPE_MASK_PRIVATE_SPACE_HEADER =
             VIEW_TYPE_PRIVATE_SPACE_HEADER;
     public static final int VIEW_TYPE_MASK_PRIVATE_SPACE_SYS_APPS_DIVIDER =
@@ -246,6 +249,17 @@ public abstract class BaseAllAppsAdapter
                     return true;
                 });
                 return new ViewHolder(icon);
+            case VIEW_TYPE_ICON_LINE:
+                BubbleTextView line = (BubbleTextView) mLayoutInflater.inflate(
+                        R.layout.cosmic_row_icon, parent, false);
+                line.setLongPressTimeoutFactor(1f);
+                line.setOnClickListener(mOnIconClickListener);
+                line.setOnLongClickListener(mOnIconLongClickListener);
+                line.setTextSize(16.5f);
+                float density = parent.getResources().getDisplayMetrics().density;
+                line.setCompoundDrawablePadding(Math.round(18 * density));
+                line.getLayoutParams().height = Math.round(62 * density);
+                return new ViewHolder(line);
             case VIEW_TYPE_EMPTY_SEARCH:
                 return new ViewHolder(mLayoutInflater.inflate(R.layout.all_apps_empty_search,
                         parent, false));
@@ -280,6 +294,7 @@ public abstract class BaseAllAppsAdapter
         holder.itemView.setVisibility(View.VISIBLE);
         switch (holder.getItemViewType()) {
             case VIEW_TYPE_PRIVATE_SPACE_APP_ICON:
+            case VIEW_TYPE_ICON_LINE:
             case VIEW_TYPE_ICON: {
                 AdapterItem adapterItem = mApps.getAdapterItems().get(position);
                 BubbleTextView icon = (BubbleTextView) holder.itemView;
@@ -401,7 +416,7 @@ public abstract class BaseAllAppsAdapter
     @Override
     public int getItemViewType(int position) {
         AdapterItem item = mApps.getAdapterItems().get(position);
-        return item.viewType;
+        return item.viewType == VIEW_TYPE_ICON && mAppsPerRow == 1 ? VIEW_TYPE_ICON_LINE : item.viewType;
     }
 
     protected static boolean isViewType(int viewType, int viewTypeMask) {

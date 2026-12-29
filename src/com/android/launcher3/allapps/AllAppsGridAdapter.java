@@ -204,7 +204,7 @@ public class AllAppsGridAdapter extends BaseAllAppsAdapter {
             // only account for the first icon in the row since they are the same size within a row
             return (isIconViewType(item.viewType) && item.rowAppIndex != 0)
                     ? heightUntilLastPos
-                    : (heightUntilLastPos + mCachedSizes.get(item.viewType));
+                    : (heightUntilLastPos + mCachedSizes.get(adapter.getItemViewType(position)));
         }
     }
 

@@ -22,6 +22,8 @@ import android.os.Handler;
 
 import androidx.annotation.AnyThread;
 
+import app.cosmic.drawer.CosmicDrawer;
+
 import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
 import com.android.launcher3.model.data.AppInfo;
@@ -65,7 +67,10 @@ public class DefaultAppSearchAlgorithm implements SearchAlgorithm<AdapterItem> {
     @Override
     public void doSearch(String query, SearchCallback<AdapterItem> callback) {
         mAppState.getModel().enqueueModelUpdateTask((taskController, dataModel, apps) ->  {
-            ArrayList<AdapterItem> result = getTitleMatchResult(apps.data, query);
+            // Cosmic: hidden apps are not found either.
+            List<AppInfo> findable = apps.data.stream()
+                    .filter(app -> CosmicDrawer.searches(mAppState.getContext(), app)).toList();
+            ArrayList<AdapterItem> result = getTitleMatchResult(findable, query);
             if (mAddNoResultsMessage && result.isEmpty()) {
                 result.add(getEmptyMessageAdapterItem(query));
             }

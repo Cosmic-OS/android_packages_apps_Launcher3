@@ -36,6 +36,8 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.recyclerview.widget.DiffUtil;
 
+import app.cosmic.drawer.CosmicDrawer;
+
 import com.android.launcher3.Flags;
 import com.android.launcher3.R;
 import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem;
@@ -115,6 +117,9 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
     private int mNumAppsPerRowAllApps;
     private int mNumAppRowsInAdapter;
     private Predicate<ItemInfo> mItemFilter;
+    /** Cosmic: what the drawer's layout and category leave to this list. */
+    @Nullable
+    private CosmicDrawer.Filter mCosmic;
 
     public AlphabeticalAppsList(ActivityContext activityContext, @Nullable AllAppsStore appsStore,
             WorkProfileManager workProfileManager, PrivateProfileManager privateProfileManager) {
@@ -268,6 +273,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                         .filter(mPrivateProviderManager.getItemInfoMatcher());
             }
         }
+        if (!hasSearchResults() && mCosmic != null) appSteam = appSteam.filter(mCosmic::shows);
         appSteam = appSteam.sorted(mAppNameComparator);
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
 
@@ -334,7 +340,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                 }
                 position = addAppsWithSections(mApps, position);
             }
-            if (Flags.enablePrivateSpace()) {
+            if (Flags.enablePrivateSpace() && showsPrivateSpace()) {
                 position = addPrivateSpaceItems(position);
             }
             if (!mFastScrollerSections.isEmpty()) {
@@ -380,6 +386,16 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
             DiffUtil.calculateDiff(new MyDiffCallback(oldItems, mAdapterItems), false)
                     .dispatchUpdatesTo(mAdapter);
         }
+    }
+
+    /** Cosmic: whether private apps are part of what the drawer shows now. */
+    protected boolean showsPrivateSpace() {
+        return mCosmic == null || mCosmic.getShowsPrivateSpace();
+    }
+
+    public void setCosmic(@Nullable CosmicDrawer.Filter filter) {
+        mCosmic = filter;
+        onAppsUpdated();
     }
 
     int addPrivateSpaceItems(int position) {

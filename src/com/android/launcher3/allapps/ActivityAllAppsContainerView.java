@@ -64,6 +64,8 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.util.Consumer;
 import androidx.recyclerview.widget.RecyclerView;
 
+import app.cosmic.drawer.CosmicDrawer;
+
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
 import com.android.launcher3.DragSource;
@@ -130,7 +132,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     protected final T mActivityContext;
     protected final List<AdapterHolder> mAH;
     protected final Predicate<ItemInfo> mPersonalMatcher = ItemInfoMatcher.ofUser(
-            Process.myUserHandle());
+            Process.myUserHandle()).or(this::isWorkAmongPersonal);
     protected WorkProfileManager mWorkManager;
     protected final PrivateProfileManager mPrivateProfileManager;
     protected final Point mFastScrollerOffset = new Point();
@@ -152,6 +154,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     private final Paint mNavBarScrimPaint;
     private final int mHeaderProtectionColor;
     private final int mPrivateSpaceBottomExtraSpace;
+    /** Cosmic: null where this isn't the home screen's drawer. */
+    @Nullable private CosmicDrawer mCosmic;
     protected AllAppsPagedView mViewPager;
     protected FloatingHeaderView mHeader;
     protected final List<AllAppsRow> mAdditionalHeaderRows = new ArrayList<>();
@@ -317,6 +321,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             mSearchContainer.setFocusedByDefault(true);
         }
         mSearchUiManager = (SearchUiManager) mSearchContainer;
+        mCosmic = CosmicDrawer.create(this);
     }
 
     public List<AllAppsRow> getAdditionalHeaderRows() {
@@ -451,6 +456,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!mSearchTransitionController.isRunning() && goingToSearch == isSearching()) {
             return;
         }
+        if (mCosmic != null) mCosmic.onSearch(goingToSearch);
         mFastScroller.setVisibility(goingToSearch ? INVISIBLE : VISIBLE);
         if (goingToSearch) {
             // Fade out the button to pause work apps.
@@ -488,6 +494,10 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (dragLayer.isEventOverView(mSearchContainer, ev)
                 || dragLayer.isEventOverView(mBottomSheetHandleArea, ev)) {
             return true;
+        }
+        if (mCosmic != null) {
+            Boolean scroll = mCosmic.shouldContainerScroll(ev);
+            if (scroll != null) return scroll;
         }
         AllAppsRecyclerView rv = getActiveRecyclerView();
         if (rv == null) {
@@ -633,6 +643,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         reset(true /* animate */, !isSearching() /* exitSearch */, false /* clearScrim */);
 
         mWorkManager.onActivePageChanged(currentActivePage);
+        if (mCosmic != null) mCosmic.onPage(currentActivePage);
     }
 
     /**
@@ -662,6 +673,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         // after this call.
         replaceAppsRVContainer(showTabs);
         mUsingTabs = showTabs;
+        if (mCosmic != null) mCosmic.styleTabs();
 
         mAllAppsStore.unregisterIconContainer(mAH.get(AdapterHolder.MAIN).mRecyclerView);
         mAllAppsStore.unregisterIconContainer(mAH.get(AdapterHolder.WORK).mRecyclerView);
@@ -813,7 +825,14 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             layoutBelowSearchContainer(getSearchRecyclerView(), /* tabs= */ false);
         }
 
+        layOutCosmic(showTabs);
         updateSearchResultsVisibility();
+    }
+
+    /** Cosmic: null where this isn't the home screen's drawer. */
+    @Nullable
+    public CosmicDrawer getCosmic() {
+        return mCosmic;
     }
 
     void setupHeader() {
@@ -991,7 +1010,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             topMargin += getContext().getResources().getDimensionPixelSize(
                     R.dimen.all_apps_header_pill_height);
         }
-        layoutParams.topMargin = topMargin;
+        layoutParams.topMargin = topMargin + cosmicOffset(v);
     }
 
     private void alignParentTop(View v, boolean includeTabsMargin) {
@@ -1006,6 +1025,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                         ? getContext().getResources().getDimensionPixelSize(
                         R.dimen.all_apps_header_pill_height)
                         : 0;
+        layoutParams.topMargin += cosmicOffset(v);
     }
 
     private void removeCustomRules(View v) {
@@ -1079,6 +1099,79 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return mAllAppsStore;
     }
 
+    /** Cosmic: the launcher's own list of personal or work apps. */
+    public AlphabeticalAppsList getAppsList(int type) {
+        return mAH.get(type).mAppsList;
+    }
+
+    /** Cosmic: without a work tab, work apps are listed with your own. */
+    private boolean isWorkAmongPersonal(ItemInfo info) {
+        return info != null && mCosmic != null && !mCosmic.getShowsWorkTab()
+                && UserCache.INSTANCE.get(getContext()).getUserInfo(info.user).isWork();
+    }
+
+    /** Cosmic: the row of categories or the work tab came or went. */
+    public void rebindCosmic() {
+        if (!isSearching()) rebindAdapters(true /* force */);
+    }
+
+    /** Cosmic: fills the lists again, with this many apps in a row of the personal one. */
+    public void refreshCosmic(int columns, boolean rebuildIcons) {
+        AdapterHolder main = mAH.get(AdapterHolder.MAIN);
+        main.mAdapter.setAppsPerRow(columns);
+        main.mAppsList.setNumAppsPerRowAllApps(columns);
+        for (AdapterHolder holder : mAH) {
+            if (rebuildIcons && holder.mRecyclerView != null) {
+                holder.mRecyclerView.swapAdapter(holder.mRecyclerView.getAdapter(), true);
+                holder.mRecyclerView.getRecycledViewPool().clear();
+            }
+            if (!holder.isSearch()) holder.mAppsList.onAppsUpdated();
+        }
+        if (!isSearching() && mHeader.isSetUp()) setupHeader();
+    }
+
+    private int cosmicOffset(View v) {
+        return mCosmic == null || isAllAppsFloatingSearchBarEnabled() || v == mSearchRecyclerView
+                || v == mCosmic.getBar() ? 0 : mCosmic.getBarHeight();
+    }
+
+    private void layOutCosmic(boolean showTabs) {
+        if (mCosmic == null) return;
+        List<View> views = new ArrayList<>(mCosmic.getViews());
+        views.add(mCosmic.getBar());
+        for (View v : views) {
+            boolean tabs = showTabs && v != mCosmic.getBar();
+            removeCustomRules(v);
+            if (isSearchBarFloating()) {
+                alignParentTop(v, tabs);
+            } else {
+                layoutBelowSearchContainer(v, tabs);
+            }
+        }
+        if (!isAllAppsFloatingSearchBarEnabled()) return;
+        // The search field is at the bottom: the categories stand on it, and the apps end above both.
+        int search = getFloatingSearchBarBottomOffset() + mInsets.bottom;
+        int apps = search + mCosmic.getBarHeight() + mCosmic.getGap();
+        LayoutParams bar = (LayoutParams) mCosmic.getBar().getLayoutParams();
+        bar.removeRule(RelativeLayout.ALIGN_TOP);
+        bar.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
+        bar.topMargin = 0;
+        bar.bottomMargin = search + mCosmic.getGap();
+        mCosmic.getBar().setLayoutParams(bar);
+        for (View v : mCosmic.getViews()) {
+            LayoutParams lp = (LayoutParams) v.getLayoutParams();
+            lp.removeRule(RelativeLayout.ALIGN_TOP);
+            lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            if (!showTabs) lp.topMargin = mCosmic.getTop() - getPaddingTop();
+            lp.bottomMargin = apps;
+            v.setLayoutParams(lp);
+        }
+        View list = getAppsRecyclerViewContainer();
+        LayoutParams lp = (LayoutParams) list.getLayoutParams();
+        lp.bottomMargin = apps;
+        list.setLayoutParams(lp);
+    }
+
     public WorkProfileManager getWorkManager() {
         return mWorkManager;
     }
@@ -1101,6 +1194,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                 holder.mRecyclerView.getRecycledViewPool().clear();
             }
         }
+        if (mCosmic != null) mCosmic.onProfileChanged();
 
         int navBarScrimColor = Themes.getNavBarScrimColor(mActivityContext);
         if (mNavBarScrimPaint.getColor() != navBarScrimColor) {
@@ -1122,6 +1216,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (mHasPrivateApps) {
             mPrivateProfileManager.reset();
         }
+        if (mCosmic != null) mCosmic.onAppsUpdated();
 
         mActivityContext.getStatsLogManager().logger()
                 .withCardinality(mAllAppsStore.getApps().length)
@@ -1273,6 +1368,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         int topPadding = grid.getAllAppsProfile().getPadding().top;
         setPadding(grid.getAllAppsProfile().getLeftRightMargin(), topPadding,
                 grid.getAllAppsProfile().getLeftRightMargin(), 0);
+        layOutCosmic(mUsingTabs); // Cosmic: the insets move the search field
         InsettableFrameLayout.dispatchInsets(this, insets);
     }
 
@@ -1391,7 +1487,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
      * Returns true if the container has work apps.
      */
     public boolean shouldShowTabs() {
-        return mHasWorkApps;
+        return mHasWorkApps && (mCosmic == null || mCosmic.getShowsWorkTab());
     }
 
     // Used by tests only
@@ -1517,6 +1613,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     public void setTranslationY(float translationY) {
         super.setTranslationY(translationY);
+        if (mCosmic != null && getHeight() > 0) mCosmic.onMoved(1 - translationY / getHeight());
         invalidateHeader();
     }
 
@@ -1547,6 +1644,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
     @Override
     public void drawOnScrimWithScaleAndBottomOffset(
             Canvas canvas, float scale, @Px int bottomOffsetPx) {
+        if (mCosmic != null) return; // Cosmic: the sky stays in sight, there is no panel
         final View panel = mBottomSheetBackground;
         final float translationY = ((View) panel.getParent()).getTranslationY();
 
@@ -1598,6 +1696,9 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         }
 
         mHeaderPaint.setAlpha((int) (mHeaderPaint.getAlpha() * backgroundAlpha));
+
+        // Cosmic: the list never goes under the header, so nothing has to be covered there.
+        if (mCosmic != null) return;
 
         // Draw header on background panel
         final float headerBottomNoScale =
@@ -1707,7 +1808,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         return bottom + mHeader.getTop();
     }
 
-    boolean isUsingTabs() {
+    public boolean isUsingTabs() {
         return mUsingTabs;
     }
 
@@ -1789,7 +1890,8 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
                     }
                 }
                 if (isAllAppsFloatingSearchBarEnabled()) {
-                    bottomOffset += getFloatingSearchBarBottomOffset();
+                    // Cosmic: its list already ends above the search field.
+                    bottomOffset += mCosmic != null && !isSearch() ? 0 : getFloatingSearchBarBottomOffset();
                 } else if (isSearchBarFloating()) {
                     bottomOffset += mSearchContainer.getHeight();
                 }

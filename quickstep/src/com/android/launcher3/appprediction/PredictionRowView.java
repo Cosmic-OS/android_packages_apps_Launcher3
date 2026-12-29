@@ -31,6 +31,8 @@ import android.widget.LinearLayout;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import app.cosmic.drawer.CosmicDrawer;
+
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.DeviceProfile.OnDeviceProfileChangeListener;
@@ -118,12 +120,26 @@ public class PredictionRowView<T extends Context & ActivityContext>
     }
 
     private void updateVisibility() {
-        setVisibility(mPredictionsEnabled ? VISIBLE : GONE);
-        if (mPredictionsEnabled) {
+        boolean enabled = mPredictionsEnabled && isWanted();
+        setVisibility(enabled ? VISIBLE : GONE);
+        if (enabled) {
             mActivityContext.getActivityComponent().getAppsStore().registerIconContainer(this);
         } else {
             mActivityContext.getActivityComponent().getAppsStore().unregisterIconContainer(this);
         }
+    }
+
+    /** Cosmic: some layouts of the drawer have no place for suggestions. */
+    private boolean isWanted() {
+        CosmicDrawer drawer = mActivityContext.getAppsView() == null
+                ? null : mActivityContext.getAppsView().getCosmic();
+        return drawer == null || drawer.getShowsSuggestions();
+    }
+
+    /** Cosmic: the drawer shows something else now. */
+    public void updateCosmic() {
+        updateVisibility();
+        if (mParent != null) mParent.onHeightUpdated();
     }
 
     @Override
@@ -161,7 +177,7 @@ public class PredictionRowView<T extends Context & ActivityContext>
 
     @Override
     public boolean hasVisibleContent() {
-        return mPredictionsEnabled;
+        return mPredictionsEnabled && isWanted();
     }
 
     @Override
