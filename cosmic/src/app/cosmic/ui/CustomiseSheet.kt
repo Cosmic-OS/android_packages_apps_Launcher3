@@ -8,9 +8,8 @@ import com.android.launcher3.notification.NotificationListener
 import com.android.launcher3.SessionCommitReceiver
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.Flags
-import app.cosmic.drawer.DrawerLook
+import app.cosmic.drawer.DrawerSettings
 import app.cosmic.drawer.CosmicDrawer
-import app.cosmic.drawer.CategoriesOverlay
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.Lifecycle
 import androidx.core.os.bundleOf
@@ -474,9 +473,6 @@ private fun MoreTab() {
     val env = LocalCosmic.current
     val launcher = env.launcher
     val prefs = CosmicPrefs.getInstance(launcher)
-    val state by env.store.state.collectAsState()
-    val drawer = state.drawer
-    fun drawer(block: (DrawerLook) -> DrawerLook) = env.store.update { it.copy(drawer = block(it.drawer)) }
     fun leaveFor(open: () -> Unit) {
         env.sheet = null
         open()
@@ -514,32 +510,9 @@ private fun MoreTab() {
         prefs.homeMenuStyle.setBlocking(it)
     }
 
-    SheetHeading(stringResource(R.string.cosmic_set_drawer))
-    Segments(
-        listOf(
-            DrawerLook.WHEEL to stringResource(R.string.cosmic_set_wheel),
-            DrawerLook.GRID to stringResource(R.string.cosmic_set_grid),
-            DrawerLook.LIST to stringResource(R.string.cosmic_set_list),
-            DrawerLook.GROUPS to stringResource(R.string.cosmic_set_groups),
-        ),
-        CosmicDrawer.layoutOf(launcher),
-    ) { layout -> drawer { it.copy(layout = layout) } }
-    if (CosmicDrawer.layoutOf(launcher) == DrawerLook.GRID) {
-        val usual = launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
-        SheetStepper(stringResource(R.string.cosmic_set_columns), if (drawer.columns > 0) drawer.columns else usual, 3..6) { columns ->
-            drawer { it.copy(columns = columns) }
-        }
+    if (!CosmicDrawer.hasMenu) {
+        SheetRow(stringResource(R.string.cosmic_set_drawer)) { leaveFor { DrawerSettings.show(launcher) } }
     }
-    SheetSwitch(stringResource(R.string.cosmic_set_cat_show), drawer.showCategories, stringResource(R.string.cosmic_set_cat_show_note)) { on ->
-        drawer { it.copy(showCategories = on) }
-    }
-    SheetRow(stringResource(R.string.cosmic_set_cat_edit), stringResource(R.string.cosmic_set_cat_edit_note)) { leaveFor { CategoriesOverlay.show(launcher) } }
-    val hidden by prefs.hiddenApps.get().collectAsState(prefs.hiddenApps.firstCached())
-    SheetRow(
-        stringResource(R.string.cosmic_set_hidden),
-        if (hidden.isEmpty()) stringResource(R.string.cosmic_set_hidden_none) else hidden.size.toString(),
-    ) { leaveFor { AppPicker.showHidden(launcher) } }
-
     if (launcher.resources.getBoolean(R.bool.config_notification_dots_enabled)) {
         val lifecycle = LocalLifecycleOwner.current
         val dots by produceState(Dots.of(launcher), lifecycle) {
@@ -632,10 +605,6 @@ private fun IconsTab(skin: Skin, edit: ((Look) -> Look) -> Unit) {
             repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
-    Segments(
-        listOf(IconChoice.SYSTEM to stringResource(R.string.cosmic_drawer_own), IconChoice.THEME to stringResource(R.string.cosmic_drawer_same)),
-        state.drawer.icons,
-    ) { icons -> env.store.update { it.copy(drawer = it.drawer.copy(icons = icons)) } }
     SheetHeading(stringResource(R.string.cosmic_icons_shape))
     var shape by remember { mutableStateOf(prefs.iconShape) }
     Segments(

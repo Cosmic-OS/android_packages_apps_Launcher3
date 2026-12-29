@@ -274,7 +274,8 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
             }
         }
         if (!hasSearchResults() && mCosmic != null) appSteam = appSteam.filter(mCosmic::shows);
-        appSteam = appSteam.sorted(mAppNameComparator);
+        appSteam = appSteam.sorted(mCosmic == null
+                ? mAppNameComparator : mCosmic.order(mAppNameComparator));
         privateAppStream = privateAppStream.sorted(mAppNameComparator);
 
         // As a special case for some languages (currently only Simplified Chinese), we may need to
@@ -337,6 +338,11 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                             mActivityContext.asContext().getResources().getString(
                                     R.string.work_profile_edu_section), 0));
                     Log.d(TAG, "Adding FastScrollSection for work edu card.");
+                }
+                if (mCosmic != null) {
+                    List<AdapterItem> folders = mCosmic.getItems();
+                    mAdapterItems.addAll(folders);
+                    position += folders.size();
                 }
                 position = addAppsWithSections(mApps, position);
             }
@@ -523,7 +529,7 @@ public class AlphabeticalAppsList implements AllAppsStore.OnUpdateListener {
                 mAdapterItems.add(AdapterItem.asApp(info));
             }
 
-            String sectionName = info.sectionName;
+            String sectionName = mCosmic == null || mCosmic.getByName() ? info.sectionName : "";
             // Create a new section if the section names do not match
             if (!sectionName.equals(lastSectionName)) {
                 Log.d(TAG, "addAppsWithSections: adding sectionName: " + sectionName

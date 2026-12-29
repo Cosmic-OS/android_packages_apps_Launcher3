@@ -1,5 +1,6 @@
 package app.cosmic.drawer
 
+import android.icu.text.AlphabeticIndex
 import android.annotation.SuppressLint
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -53,11 +54,40 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
 
     init {
         clipChildren = true
-        addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { rightMargin = (LIST_END * dp).toInt() })
-        addView(wheel, LayoutParams((WHEEL_WIDTH * dp).toInt(), LayoutParams.MATCH_PARENT, Gravity.RIGHT))
+        addView(list, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+        addView(wheel, LayoutParams(0, LayoutParams.MATCH_PARENT, Gravity.RIGHT))
+        makeRoom()
+    }
+
+    /** Whether all of the alphabet stands still beside the apps. */
+    private var fixed = store.state.value.drawer.fixedLetters
+    private var alphabet = emptyList<String>()
+
+    private fun makeRoom() {
+        (list.layoutParams as LayoutParams).rightMargin = ((if (fixed) COLUMN_WIDTH - 6 else LIST_END) * dp).toInt()
+        wheel.layoutParams.width = ((if (fixed) COLUMN_WIDTH else WHEEL_WIDTH) * dp).toInt()
+        requestLayout()
+    }
+
+    /** From # to Z, or the same in another alphabet. Writing with too many signs for a column has only those in use. */
+    private fun alphabetOf(used: List<String>): List<String> {
+        val all = AlphabeticIndex<Any>(resources.configuration.locales[0]).bucketLabels.filter { it != "\u2026" }
+        return listOf("#") + if (all.size in 2..MOST_LETTERS) all else used.filter { it != "#" }
+    }
+
+    /** The section a letter leads to: its own, or the next that has apps. */
+    private fun leadsTo(at: Int): Int {
+        for (i in at until alphabet.size) sections.indexOfFirst { it.name == alphabet[i] }.let { if (it >= 0) return it }
+        return sections.lastIndex
     }
 
     fun show(apps: List<AppInfo>) {
+        val still = store.state.value.drawer.fixedLetters
+        if (still != fixed) {
+            fixed = still
+            makeRoom()
+        }
+        if (fixed) alphabet = alphabetOf(apps.map { it.sectionName }.distinct())
         val names = apps.map { it.sectionName }.distinct()
         if (names != letters) {
             letters = names
@@ -101,12 +131,19 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
         it.layout(0, 0, list.width, section.height)
     }
 
-    private val columns get() = (launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns - 1).coerceAtLeast(2)
+    private val columns: Int
+        get() {
+            val chosen = store.state.value.drawer.columns.takeIf { it > 0 } ?: launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
+            return (if (fixed) chosen else chosen - 1).coerceAtLeast(2)
+        }
 
     /** Rows stand close together, as the letters already set the groups apart, but large text gets its room. */
     private val rowHeight: Int
         get() = launcher.deviceProfile.allAppsProfile.run {
-            minOf(cellHeightPx, max((ROW * dp).roundToInt(), iconSizePx + iconDrawablePaddingPx + (iconTextSizePx * 1.4f).roundToInt() + (16 * dp).roundToInt()))
+            val look = store.state.value.drawer
+            if (!look.names) iconSizePx + (18 * dp).roundToInt()
+            else if (look.iconSize != 100) iconSizePx + iconDrawablePaddingPx + (iconTextSizePx * 1.4f).roundToInt() + (16 * dp).roundToInt()
+            else minOf(cellHeightPx, max((ROW * dp).roundToInt(), iconSizePx + iconDrawablePaddingPx + (iconTextSizePx * 1.4f).roundToInt() + (16 * dp).roundToInt()))
         }
 
     private fun measureSections() {
@@ -365,8 +402,38 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
 
         private fun heightOf(away: Float) = height / 2f + BOW * dp * sin((away * STEP).coerceIn(-1.5f, 1.5f))
 
+        /** The middle of letter [i] of the column. */
+        private fun placeOf(i: Int) = EDGE * dp + (height - 2 * EDGE * dp) * (i + 0.5f) / alphabet.size
+
+        private fun drawColumn(canvas: Canvas) {
+            val ink = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
+            val palette = store.skin.value.palette
+            val size = paint.textSize
+            val room = (height - 2 * EDGE * dp) / alphabet.size
+            val front = sections.getOrNull(ring.front)?.name
+            val used = sections.mapTo(HashSet()) { it.name }
+            alphabet.forEachIndexed { i, letter ->
+                val on = letter == front
+                paint.textSize = minOf(14 * dp, room * 0.8f) * if (on) 1.25f else 1f
+                paint.color = if (on) palette.accent.toArgb() else ink
+                paint.alpha = if (on || letter in used) 255 else 90
+                canvas.drawText(letter, width / 2f, placeOf(i) + paint.textSize * 0.35f, paint)
+            }
+            paint.textSize = size
+        }
+
+        private fun point(event: MotionEvent) {
+            val at = ((event.y - EDGE * dp) / (height - 2 * EDGE * dp) * alphabet.size).toInt().coerceIn(alphabet.indices)
+            val to = leadsTo(at)
+            if (to >= 0 && to != ring.to.roundToInt()) {
+                ring.go(to.toFloat())
+                wake()
+            }
+        }
+
         override fun onDraw(canvas: Canvas) {
             if (sections.isEmpty()) return
+            if (fixed) return drawColumn(canvas)
             val ink = Themes.getAttrColor(context, android.R.attr.textColorPrimary)
             val accent = store.skin.value.palette.accent.toArgb()
             letters.indices.forEach { i ->
@@ -386,6 +453,11 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
 
         @SuppressLint("ClickableViewAccessibility")
         override fun onTouchEvent(event: MotionEvent): Boolean {
+            if (fixed) {
+                parent.requestDisallowInterceptTouchEvent(true)
+                if (sections.isNotEmpty() && alphabet.isNotEmpty() && event.actionMasked in listOf(MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE)) point(event)
+                return true
+            }
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     parent.requestDisallowInterceptTouchEvent(true)
@@ -425,6 +497,13 @@ class LetterDrawer(private val launcher: QuickstepLauncher) : FrameLayout(launch
     private companion object {
         const val LIST_END = 78
         const val WHEEL_WIDTH = 104
+        const val COLUMN_WIDTH = 34
+
+        /** Above and below the column. */
+        const val EDGE = 8
+
+        /** More than this can't be told apart in a column. */
+        const val MOST_LETTERS = 36
         const val SIDE = 21
         const val HEAD = 46
         const val ROW = 101

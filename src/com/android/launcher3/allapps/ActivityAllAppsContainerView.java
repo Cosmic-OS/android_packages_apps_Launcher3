@@ -1130,46 +1130,77 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
         if (!isSearching() && mHeader.isSetUp()) setupHeader();
     }
 
+    /** Cosmic: how far down {@code v} begins, below what stays at the top of the drawer. */
     private int cosmicOffset(View v) {
-        return mCosmic == null || isAllAppsFloatingSearchBarEnabled() || v == mSearchRecyclerView
-                || v == mCosmic.getBar() ? 0 : mCosmic.getBarHeight();
+        if (mCosmic == null || v == mCosmic.getBar()) return 0;
+        if (!isAllAppsFloatingSearchBarEnabled()) {
+            return v == mSearchRecyclerView ? 0 : mCosmic.getBarHeight() + mCosmic.getRowHeight();
+        }
+        int start = mCosmic.getTop() - getPaddingTop();
+        int field = mCosmic.getOnTop() ? mFloatingSearchBarTotalHeight + mCosmic.getGap() : 0;
+        if (v == mSearchRecyclerView) return field == 0 ? 0 : start + field;
+        int above = field + mCosmic.getRowHeight()
+                + (mCosmic.getOnTop() ? mCosmic.getBarHeight() : 0);
+        return above == 0 ? 0 : start + above;
+    }
+
+    /** Cosmic: what stays at the top or the bottom of the drawer has changed. */
+    public void layOutCosmic() {
+        layOutCosmic(mUsingTabs);
     }
 
     private void layOutCosmic(boolean showTabs) {
         if (mCosmic == null) return;
-        List<View> views = new ArrayList<>(mCosmic.getViews());
-        views.add(mCosmic.getBar());
-        for (View v : views) {
-            boolean tabs = showTabs && v != mCosmic.getBar();
-            removeCustomRules(v);
-            if (isSearchBarFloating()) {
-                alignParentTop(v, tabs);
-            } else {
-                layoutBelowSearchContainer(v, tabs);
+        View bar = mCosmic.getBar();
+        View row = mCosmic.getRow();
+        if (!isAllAppsFloatingSearchBarEnabled()) {
+            List<View> views = new ArrayList<>(mCosmic.getViews());
+            views.add(bar);
+            views.add(row);
+            for (View v : views) {
+                boolean tabs = showTabs && v != bar && v != row;
+                removeCustomRules(v);
+                if (isSearchBarFloating()) {
+                    alignParentTop(v, tabs);
+                } else {
+                    layoutBelowSearchContainer(v, tabs);
+                }
+                if (v == row) {
+                    ((LayoutParams) v.getLayoutParams()).topMargin -= mCosmic.getRowHeight();
+                }
             }
+            return;
         }
-        if (!isAllAppsFloatingSearchBarEnabled()) return;
-        // The search field is at the bottom: the categories stand on it, and the apps end above both.
+        boolean onTop = mCosmic.getOnTop();
+        int gap = mCosmic.getGap();
+        int start = mCosmic.getTop() - getPaddingTop();
+        int below = start + (onTop ? mFloatingSearchBarTotalHeight + gap : 0);
         int search = getFloatingSearchBarBottomOffset() + mInsets.bottom;
-        int apps = search + mCosmic.getBarHeight() + mCosmic.getGap();
-        LayoutParams bar = (LayoutParams) mCosmic.getBar().getLayoutParams();
-        bar.removeRule(RelativeLayout.ALIGN_TOP);
-        bar.addRule(RelativeLayout.ALIGN_PARENT_BOTTOM);
-        bar.topMargin = 0;
-        bar.bottomMargin = search + mCosmic.getGap();
-        mCosmic.getBar().setLayoutParams(bar);
+        // At the bottom the categories stand on the search field, at the top they hang from it.
+        pin(mSearchContainer, onTop, start, mFloatingSearchBarBottomMargin);
+        pin(bar, onTop, below, search + gap);
+        pin(row, true, below + (onTop ? mCosmic.getBarHeight() : 0), 0);
+        int end = onTop ? mInsets.bottom + gap : search + mCosmic.getBarHeight() + gap;
+        int pill = showTabs ? getResources().getDimensionPixelSize(
+                R.dimen.all_apps_header_pill_height) : 0;
         for (View v : mCosmic.getViews()) {
-            LayoutParams lp = (LayoutParams) v.getLayoutParams();
-            lp.removeRule(RelativeLayout.ALIGN_TOP);
-            lp.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-            if (!showTabs) lp.topMargin = mCosmic.getTop() - getPaddingTop();
-            lp.bottomMargin = apps;
-            v.setLayoutParams(lp);
+            int above = cosmicOffset(v);
+            pin(v, true, showTabs ? above + pill : above == 0 ? start : above, end);
         }
-        View list = getAppsRecyclerViewContainer();
-        LayoutParams lp = (LayoutParams) list.getLayoutParams();
-        lp.bottomMargin = apps;
-        list.setLayoutParams(lp);
+        pin(getAppsRecyclerViewContainer(), true, cosmicOffset(mHeader) + pill, end);
+        pin(mHeader, true, cosmicOffset(mHeader), 0);
+        pin(mSearchRecyclerView, true, cosmicOffset(mSearchRecyclerView), 0);
+        if (mSearchContainer instanceof Insettable field) field.setInsets(mInsets);
+    }
+
+    private static void pin(View v, boolean top, int topMargin, int bottomMargin) {
+        LayoutParams lp = (LayoutParams) v.getLayoutParams();
+        lp.removeRule(RelativeLayout.ALIGN_TOP);
+        lp.removeRule(top ? RelativeLayout.ALIGN_PARENT_BOTTOM : RelativeLayout.ALIGN_PARENT_TOP);
+        lp.addRule(top ? RelativeLayout.ALIGN_PARENT_TOP : RelativeLayout.ALIGN_PARENT_BOTTOM);
+        lp.topMargin = top ? topMargin : 0;
+        lp.bottomMargin = bottomMargin;
+        v.setLayoutParams(lp);
     }
 
     public WorkProfileManager getWorkManager() {

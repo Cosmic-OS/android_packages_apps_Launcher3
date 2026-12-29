@@ -18,6 +18,7 @@ package com.android.launcher3.deviceprofile
 
 import android.content.res.Configuration
 import android.content.res.Resources
+import app.cosmic.drawer.CosmicDrawer
 import app.cosmic.home.CosmicHome
 import app.cosmic.home.DockRoom
 import com.android.launcher3.DeviceProfile
@@ -360,6 +361,10 @@ class DeviceProfileBuilder(
                     allAppsProfile.cellHeightPx +
                         Utilities.calculateTextHeight(allAppsProfile.iconTextSizePx)
                 )
+        }
+        // Cosmic: icons as large as chosen for the home screen's drawer.
+        if (!deviceProperties.taskbarConfiguration.isTaskbarPresent) {
+            allAppsProfile = CosmicDrawer.sized(context, allAppsProfile)
         }
         val bottomSheetProfile =
             createBottomSheetProfile(

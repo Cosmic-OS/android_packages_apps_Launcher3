@@ -23,6 +23,9 @@ import android.text.TextPaint
 import android.util.AttributeSet
 import android.view.WindowInsets
 import android.widget.LinearLayout
+import android.widget.RelativeLayout
+import android.widget.RelativeLayout.ALIGN_PARENT_TOP
+import android.widget.RelativeLayout.TRUE
 import androidx.annotation.VisibleForTesting
 import com.android.launcher3.ExtendedEditText
 import com.android.launcher3.Insettable
@@ -97,7 +100,9 @@ constructor(context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0
         val targetMarginFromBottom =
             max(navBarHeight + restingBottomMargin, imeHeight + imeBottomMargin)
         val offset = targetMarginFromBottom - restingBottomMargin
-        translationY = if (offset <= 0) 0f else -offset.toFloat()
+        // Cosmic: at the top of the drawer the keyboard is not in its way.
+        val atTop = (layoutParams as? RelativeLayout.LayoutParams)?.getRule(ALIGN_PARENT_TOP) == TRUE
+        translationY = if (offset <= 0 || atTop) 0f else -offset.toFloat()
     }
 
     open override fun hasOverlappingRendering(): Boolean = false

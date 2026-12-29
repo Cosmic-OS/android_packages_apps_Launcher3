@@ -1,5 +1,10 @@
 package app.cosmic.drawer
 
+import kotlin.math.roundToInt
+import com.android.launcher3.deviceprofile.AllAppsProfile
+import com.android.launcher3.allapps.BaseAllAppsAdapter.AdapterItem
+import com.android.launcher3.Utilities
+import android.widget.LinearLayout
 import android.view.ViewGroup.MarginLayoutParams
 import app.cosmic.home.glass
 import app.cosmic.glass.GlassKind
@@ -64,6 +69,9 @@ class CosmicDrawer private constructor(
     private val wheel = LetterDrawer(launcher)
     private val groups = GroupDrawer(launcher, this)
 
+    /** Suggested or favourite apps, above all others. */
+    val row = AppRow(launcher)
+
     /** The views that take the place of the list. */
     val views: List<View> = listOf(wheel, groups)
 
@@ -96,11 +104,13 @@ class CosmicDrawer private constructor(
         lists.forEachIndexed { index, list -> list.setCosmic(Filter(index == AdapterHolder.MAIN)) }
         val header = appsView!!.indexOfChild(appsView!!.floatingHeaderView)
         views.forEach { appsView!!.addView(it, header) }
+        appsView!!.addView(row, header)
         appsView!!.addView(bar, header)
+        addMenu()
         appsView!!.findViewById<View>(R.id.bottom_sheet_handle)?.isVisible = false
         styleSearch()
         val scope = launcher.lifecycleScope
-        store.state.map { it.drawer }.distinctUntilChanged().drop(1).onEach { onLookChanged() }.launchIn(scope)
+        store.state.map { it.drawer }.distinctUntilChanged().drop(1).onEach(::onLookChanged).launchIn(scope)
         combine(categories.sorted, prefs2.hiddenApps.get()) { sorted, hidden -> sorted to hidden }
             .distinctUntilChanged().onEach { refresh() }.launchIn(scope)
         store.skin.map { it.look.displayFont to it.palette }.distinctUntilChanged().drop(1).onEach {
@@ -118,7 +128,7 @@ class CosmicDrawer private constructor(
     /** What the launcher's own lists show. */
     inner class Filter(private val main: Boolean) {
         fun accepts(app: AppInfo): Boolean = when (category) {
-            "" -> !(main && layout in OWN_VIEWS) && !(look.hideSorted && isSorted(app))
+            "" -> !(main && layout in OWN_VIEWS) && !(main && hasFolders && isSorted(app) && categories.sorted.value[Categories.keyOf(app)] in folders)
             Categories.PRIVATE -> false
             else -> !(main && layout == DrawerLook.WHEEL) && isIn(app, category)
         }
@@ -129,7 +139,31 @@ class CosmicDrawer private constructor(
             return !isPersonal(app) || accepts(app)
         }
 
+        /** How the launcher's own order by name is changed. */
+        fun order(names: Comparator<AppInfo>): Comparator<AppInfo> = this@CosmicDrawer.order(names)
+
+        val byName: Boolean get() = look.sort == DrawerLook.BY_NAME
+
+        /** The folders in front of the apps. */
+        val items: List<AdapterItem> get() = if (main && hasFolders && category.isEmpty()) cards.map(::FolderItem) else emptyList()
+
         val showsPrivateSpace: Boolean get() = category == Categories.PRIVATE || category.isEmpty() && layout !in OWN_VIEWS
+    }
+
+    private val hasFolders get() = look.folders && layout == DrawerLook.GRID
+    private var cards = emptyList<GroupDrawer.Card>()
+    private var folders = emptySet<String>()
+
+    private fun order(names: Comparator<AppInfo>): Comparator<AppInfo> = when (look.sort) {
+        DrawerLook.BY_USE -> {
+            val use = AppUse.get(launcher)
+            val now = System.currentTimeMillis()
+            val scores = appsView!!.appsStore.apps.associate { Categories.keyOf(it).let { key -> key to use.scoreOf(key, now) } }
+            compareByDescending<AppInfo> { scores[Categories.keyOf(it)] ?: 0f }.then(names)
+        }
+
+        DrawerLook.BY_AGE -> compareByDescending<AppInfo> { categories.installed[Categories.keyOf(it)] ?: 0L }.then(names)
+        else -> names
     }
 
     private fun isSorted(app: AppInfo) = Categories.keyOf(app) in categories.sorted.value
@@ -140,9 +174,9 @@ class CosmicDrawer private constructor(
     }
 
     /** The personal apps that aren't hidden, by name. */
-    private fun apps(): List<AppInfo> {
+    private fun apps(order: Comparator<AppInfo> = AppInfoComparator(launcher)): List<AppInfo> {
         val hidden = prefs2.hiddenApps.firstCached()
-        return appsView!!.appsStore.apps.filter { isPersonal(it) && Categories.keyOf(it) !in hidden }.sortedWith(AppInfoComparator(launcher))
+        return appsView!!.appsStore.apps.filter { isPersonal(it) && Categories.keyOf(it) !in hidden }.sortedWith(order)
     }
 
     private fun isPersonal(app: AppInfo): Boolean {
@@ -182,7 +216,13 @@ class CosmicDrawer private constructor(
         refresh()
     }
 
-    private fun onLookChanged() {
+    private var was = look
+
+    private fun onLookChanged(now: DrawerLook) {
+        val resized = now.iconSize != was.iconSize || now.names != was.names
+        was = now
+        // The launcher measures every icon of the drawer by its profile.
+        if (resized) launcher.deviceProfile.inv.onConfigChanged()
         if (category.isNotEmpty() && !look.showCategories) category = ""
         appsView!!.rebindCosmic()
         refresh(rebuild = true)
@@ -201,17 +241,33 @@ class CosmicDrawer private constructor(
                 Categories.PRIVATE.takeIf { appsView!!.hasPrivateProfile() },
             )
         if (category.isNotEmpty() && category !in shown && category !in used) category = ""
-        val all = if (look.hideSorted) apps.filterNot(::isSorted) else apps
-        val own = if (category.isEmpty()) all else apps.filter { isIn(it, category) }
+        val own = if (category.isEmpty()) apps else apps.filter { isIn(it, category) }
+        val shownCards = if (layout == DrawerLook.GROUPS || hasFolders) cards(apps(order(AppInfoComparator(launcher))), fewest) else emptyList()
+        cards = if (hasFolders) shownCards.filter { it.category != Categories.REST } else emptyList()
+        folders = cards.mapTo(HashSet()) { it.category }
+        fillRow(apps)
         wheel.show(if (layout == DrawerLook.WHEEL) own else emptyList())
-        groups.show(if (layout == DrawerLook.GROUPS) cards(apps, fewest) else emptyList())
+        groups.show(if (layout == DrawerLook.GROUPS) shownCards else emptyList())
         show(rebuild)
+    }
+
+    private fun fillRow(apps: List<AppInfo>) {
+        val count = launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
+        val before = rowHeight
+        row.show(
+            when (rowOf(launcher)) {
+                DrawerLook.ROW_SUGGESTED -> launcher.cosmicHome.edits.mostUsed().filter { it in apps }.take(count)
+                DrawerLook.ROW_FAVOURITES -> apps.associateBy(Categories::keyOf).let { all -> look.favourites.mapNotNull(all::get) }.take(count)
+                else -> emptyList()
+            },
+        )
+        if (rowHeight != before) appsView!!.layOutCosmic()
     }
 
     private fun cards(apps: List<AppInfo>, fewest: Int): List<GroupDrawer.Card> {
         val byCategory = apps.groupBy { categories.sorted.value[Categories.keyOf(it)] ?: Categories.REST }
         val cards = categories.all().map { it.id }.filter { (byCategory[it]?.size ?: 0) >= fewest }
-        val rest = byCategory.filterKeys { it !in cards }.values.flatten().sortedWith(AppInfoComparator(launcher))
+        val rest = byCategory.filterKeys { it !in cards }.values.flatten().sortedWith(order(AppInfoComparator(launcher)))
         return cards.map { GroupDrawer.Card(it, categories.nameOf(it), byCategory.getValue(it)) } +
             listOfNotNull(rest.takeIf { it.isNotEmpty() }?.let { GroupDrawer.Card(Categories.REST, categories.nameOf(Categories.REST), it) })
     }
@@ -221,7 +277,13 @@ class CosmicDrawer private constructor(
         val own = ownView
         views.forEach { it.isVisible = it === own }
         bar.isVisible = hasBar && !searching
-        appsView!!.findViewById<View>(R.id.fast_scroller)?.alpha = if (own == null) 1f else 0f
+        row.isVisible = !searching
+        // Letters only lead somewhere in a list that goes by them.
+        appsView!!.findViewById<View>(R.id.fast_scroller)?.run {
+            val useful = own == null && (look.sort == DrawerLook.BY_NAME || page != AdapterHolder.MAIN)
+            alpha = if (useful) 1f else 0f
+            translationX = if (useful) 0f else width * 4f
+        }
         val usual = launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
         val wanted = if (layout == DrawerLook.LIST && category.isEmpty()) 1 else if (look.columns > 0) look.columns else usual
         val changed = wanted != columns
@@ -237,8 +299,13 @@ class CosmicDrawer private constructor(
         refresh()
     }
 
-    /** Suggested apps stand above the grid and the list of all apps. */
-    val showsSuggestions: Boolean get() = category.isEmpty() && layout !in OWN_VIEWS
+    /** The launcher's own row of suggestions scrolls away with the list. [row] is there instead, in every layout. */
+    val showsSuggestions: Boolean get() = false
+
+    /** Whether search and the categories are above the apps rather than below them. */
+    val onTop: Boolean get() = look.onTop
+
+    val rowHeight: Int get() = if (row.isEmpty) 0 else launcher.deviceProfile.allAppsProfile.cellHeightPx + gap / 2
 
     private val hasBar get() = look.showCategories
 
@@ -250,6 +317,23 @@ class CosmicDrawer private constructor(
 
     /** Where the letters begin: close under the status bar, in a drawer that has no panel. */
     val top: Int get() = (launcher.deviceProfile.deviceProperties.heightPx * 56f / 844f).toInt()
+
+    /** The three dots at the end of the search field, behind which everything about the drawer is. */
+    private fun addMenu() {
+        val field = appsView!!.searchView as? LinearLayout ?: return
+        val size = (40 * launcher.resources.displayMetrics.density).toInt()
+        val dots = ImageView(launcher).apply {
+            setImageResource(R.drawable.cosmic_ic_dots)
+            scaleType = ImageView.ScaleType.CENTER
+            contentDescription = launcher.getString(R.string.cosmic_drawer_settings)
+            setBackgroundResource(launcher.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless)).run {
+                getResourceId(0, 0).also { recycle() }
+            })
+            setOnClickListener { DrawerSettings.show(launcher) }
+        }
+        field.addView(dots, LinearLayout.LayoutParams(size, size))
+        hasMenu = true
+    }
 
     /** Glass for the search field, whose text goes along with it. */
     fun styleSearch() {
@@ -294,6 +378,7 @@ class CosmicDrawer private constructor(
         val own = ownView
         views.forEach { it.isVisible = it === own }
         bar.isVisible = hasBar && !on
+        row.isVisible = !on
     }
 
     private fun onClosed() {
@@ -312,7 +397,7 @@ class CosmicDrawer private constructor(
 
     /** Whether a pull may close the drawer. Null leaves it to the list. */
     fun shouldContainerScroll(event: MotionEvent): Boolean? {
-        val own = ownView ?: return if (isOver(bar, event)) true else null
+        val own = ownView ?: return if (isOver(bar, event) || isOver(row, event)) true else null
         if (!isOver(own, event)) return true
         return own === groups && !groups.canScrollVertically(-1)
     }
@@ -329,6 +414,28 @@ class CosmicDrawer private constructor(
             val launcher = generateSequence(appsView!!.context) { (it as? ContextWrapper)?.baseContext }
                 .firstNotNullOfOrNull { it as? QuickstepLauncher } ?: return null
             return CosmicDrawer(appsView, launcher).also { it.attach() }
+        }
+
+        /** Whether the drawer has a menu of its own. Without one its settings are in Customise. */
+        var hasMenu = false
+            private set
+
+        fun rowOf(context: Context): String = CosmicStore.get(context).state.value.drawer.row
+            ?: if (layoutOf(context) in OWN_VIEWS) DrawerLook.ROW_NONE else DrawerLook.ROW_SUGGESTED
+
+        /** The drawer's measures with icons as large as chosen, and no room for names when there are none. */
+        @JvmStatic
+        fun sized(context: Context, stock: AllAppsProfile): AllAppsProfile {
+            val look = CosmicStore.get(context).state.value.drawer
+            if (look.iconSize == 100 && look.names) return stock
+            val icon = (stock.iconSizePx * look.iconSize / 100f).roundToInt().coerceAtMost((stock.cellWidthPx * 0.92f).toInt())
+            val text = Utilities.calculateTextHeight(stock.iconTextSizePx) * stock.maxAllAppsTextLineCount + stock.iconDrawablePaddingPx
+            return stock.copy(
+                iconSizePx = icon,
+                cellHeightPx = stock.cellHeightPx + icon - stock.iconSizePx - if (look.names) 0 else text,
+                iconTextSizePx = if (look.names) stock.iconTextSizePx else 0f,
+                iconDrawablePaddingPx = if (look.names) stock.iconDrawablePaddingPx else 0,
+            )
         }
 
         fun layoutOf(context: Context): String = CosmicStore.get(context).state.value.drawer.layout

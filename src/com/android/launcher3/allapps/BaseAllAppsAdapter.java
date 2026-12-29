@@ -38,6 +38,8 @@ import android.widget.TextView;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import app.cosmic.drawer.FolderTile;
+
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.InvariantDeviceProfile;
@@ -74,7 +76,11 @@ public abstract class BaseAllAppsAdapter
 
     // Common view type masks
     public static final int VIEW_TYPE_MASK_DIVIDER = VIEW_TYPE_ALL_APPS_DIVIDER;
-    public static final int VIEW_TYPE_MASK_ICON = VIEW_TYPE_ICON | VIEW_TYPE_PRIVATE_SPACE_APP_ICON;
+    /** Cosmic: a category as a folder, which takes the place of one app. */
+    public static final int VIEW_TYPE_COSMIC_FOLDER = 1 << 28;
+
+    public static final int VIEW_TYPE_MASK_ICON = VIEW_TYPE_ICON | VIEW_TYPE_PRIVATE_SPACE_APP_ICON
+            | VIEW_TYPE_COSMIC_FOLDER;
 
     /** Cosmic: an app on a line of its own. Only a holder's type: the item's is VIEW_TYPE_ICON. */
     public static final int VIEW_TYPE_ICON_LINE = 1 << 29;
@@ -249,6 +255,8 @@ public abstract class BaseAllAppsAdapter
                     return true;
                 });
                 return new ViewHolder(icon);
+            case VIEW_TYPE_COSMIC_FOLDER:
+                return new ViewHolder(FolderTile.create(parent.getContext()));
             case VIEW_TYPE_ICON_LINE:
                 BubbleTextView line = (BubbleTextView) mLayoutInflater.inflate(
                         R.layout.cosmic_row_icon, parent, false);
@@ -293,6 +301,9 @@ public abstract class BaseAllAppsAdapter
     public void onBindViewHolder(ViewHolder holder, int position) {
         holder.itemView.setVisibility(View.VISIBLE);
         switch (holder.getItemViewType()) {
+            case VIEW_TYPE_COSMIC_FOLDER:
+                ((FolderTile) holder.itemView).show(mApps.getAdapterItems().get(position));
+                break;
             case VIEW_TYPE_PRIVATE_SPACE_APP_ICON:
             case VIEW_TYPE_ICON_LINE:
             case VIEW_TYPE_ICON: {

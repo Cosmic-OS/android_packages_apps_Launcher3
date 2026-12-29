@@ -1,5 +1,9 @@
 package app.cosmic.ui
 
+import androidx.compose.ui.platform.LocalContext
+import android.view.WindowInsetsController
+import android.content.ContextWrapper
+import android.app.Activity
 import kotlin.math.roundToInt
 import app.cosmic.glass.glass
 import app.cosmic.glass.GlassKind
@@ -217,7 +221,14 @@ private fun SheetWindow(
         LaunchedEffect(Unit) { shown.animateTo(1f, tween(190)) }
         // The window's own dimming can't be animated with the card.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        SideEffect { window?.setDimAmount(0f) }
+        // This window's bars are its own. Without a scrim what is behind them is still the home screen.
+        val home = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }?.window
+        SideEffect {
+            window?.setDimAmount(0f)
+            val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            val behind = home?.insetsController?.systemBarsAppearance ?: 0
+            window?.insetsController?.setSystemBarsAppearance(if (scrim < 0.3f) behind and bars else 0, bars)
+        }
         Box(
             Modifier
                 .fillMaxSize()
@@ -271,7 +282,7 @@ fun StepOption(title: String, value: Step, onChange: (Step) -> Unit) {
 
 /** A number with minus and plus. */
 @Composable
-fun SheetStepper(title: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
+fun SheetStepper(title: String, value: Int, range: IntRange, say: @Composable (Int) -> String = { it.toString() }, onChange: (Int) -> Unit) {
     val colors = LocalSheet.current
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Label(title, 14.5.sp, colors.ink, Modifier.weight(1f))
@@ -285,7 +296,7 @@ fun SheetStepper(title: String, value: Int, range: IntRange, onChange: (Int) -> 
                 Icons.Rounded.Remove, stringResource(R.string.cosmic_fewer, title),
                 if (fewer) colors.ink else colors.muted.copy(alpha = 0.4f), 18.dp, 40.dp,
             ) { if (fewer) onChange(value - 1) }
-            Label(value.toString(), 15.sp, colors.ink, Modifier.widthIn(min = 24.dp), align = TextAlign.Center)
+            Label(say(value), 15.sp, colors.ink, Modifier.widthIn(min = 24.dp), align = TextAlign.Center)
             IconTap(
                 Icons.Rounded.Add, stringResource(R.string.cosmic_more_of, title),
                 if (more) colors.ink else colors.muted.copy(alpha = 0.4f), 18.dp, 40.dp,
