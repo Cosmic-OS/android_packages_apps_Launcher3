@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An app on a line of its own. -->
+<com.android.launcher3.BubbleTextView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:launcher="http://schemas.android.com/apk/res-auto"
+    style="@style/BaseIcon.AllApps"
+    android:gravity="start|center_vertical"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
+    launcher:iconDisplay="all_apps"
+    launcher:iconSizeOverride="44dp"
+    launcher:layoutHorizontal="true" />

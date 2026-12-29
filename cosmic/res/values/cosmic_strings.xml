@@ -1,0 +1,449 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="cosmic_themes">Themes</string>
+    <string name="cosmic_customise">Customise</string>
+    <string name="cosmic_customise_theme">Customise %1$s</string>
+    <string name="cosmic_close">Close</string>
+    <string name="cosmic_save">Save</string>
+    <string name="cosmic_done">Done</string>
+    <string name="cosmic_remove">Remove</string>
+    <string name="cosmic_cannot_open">This can\'t be opened</string>
+    <string name="cosmic_discover">Discover</string>
+
+    <string name="cosmic_lyra_name">Lyra</string>
+    <string name="cosmic_lyra_note">Inside the Ring Nebula. Soft gas, thin serif letters, and the time held in the ring.</string>
+    <string name="cosmic_umbra_name">Umbra</string>
+    <string name="cosmic_umbra_note">A total eclipse. Heavy letters on their side, and a bead of sunlight that travels round the Moon once an hour.</string>
+    <string name="cosmic_launchpad_name">Launchpad</string>
+    <string name="cosmic_launchpad_note">Where everyone starts, under our own Halley sky. Your apps, your widgets, and nothing in the way.</string>
+
+    <string name="cosmic_palette_wallpaper">From wallpaper</string>
+
+    <!-- Built-in widgets, as named in the widget list -->
+    <string name="cosmic_piece_clock">Date and time</string>
+    <string name="cosmic_piece_search">Search</string>
+    <string name="cosmic_kind_weather">Weather</string>
+    <string name="cosmic_kind_calendar">Today</string>
+    <string name="cosmic_kind_todo">To-do</string>
+    <string name="cosmic_kind_notes">Notes</string>
+    <string name="cosmic_kind_media">Now playing</string>
+
+
+    <string name="cosmic_tab_dock">Dock</string>
+
+    <string name="cosmic_own_colours">Your own colours</string>
+    <string name="cosmic_part_accent">Accent</string>
+    <string name="cosmic_part_text">Text</string>
+    <string name="cosmic_part_background">Background</string>
+    <string name="cosmic_hue">Hue</string>
+    <string name="cosmic_saturation">Saturation</string>
+    <string name="cosmic_brightness">Brightness</string>
+    <string name="cosmic_reset_colours">Reset colours</string>
+    <string name="cosmic_low_contrast">Text may be hard to read on this background.</string>
+
+    <string name="cosmic_clock_font">Clock font</string>
+    <string name="cosmic_text_font">Text font</string>
+    <string name="cosmic_font_own">Your font</string>
+    <string name="cosmic_font_file">Font file</string>
+    <string name="cosmic_font_unusable">That file can\'t be used as a font</string>
+    <string name="cosmic_clock_size">Clock size</string>
+
+    <string name="cosmic_dock_search">Search bar</string>
+    <string name="cosmic_dock_search_note">On every page, above the dock</string>
+    <string name="cosmic_app_names">App names</string>
+    <string name="cosmic_app_size">App size</string>
+    <string name="cosmic_left">Left</string>
+    <string name="cosmic_right">Right</string>
+    <string name="cosmic_small">Small</string>
+    <string name="cosmic_medium">Medium</string>
+    <string name="cosmic_large">Large</string>
+    <string name="cosmic_fewer">%1$s: fewer</string>
+    <string name="cosmic_more_of">%1$s: more</string>
+
+    <string name="cosmic_wallpaper">Wallpaper</string>
+    <string name="cosmic_wallpaper_for">Wallpaper for %1$s</string>
+    <string name="cosmic_wallpaper_own">Your picture</string>
+    <string name="cosmic_wallpaper_another">Choose another picture</string>
+    <string name="cosmic_wallpaper_phone">Phone\'s own</string>
+    <string name="cosmic_wallpaper_phone_change">Change the phone\'s wallpaper</string>
+    <string name="cosmic_wallpaper_plain">Plain colour</string>
+    <string name="cosmic_wallpaper_darken">Darken</string>
+    <string name="cosmic_wallpaper_blur">Blur</string>
+    <string name="cosmic_wallpaper_use">Use it on</string>
+    <string name="cosmic_wallpaper_home">Home</string>
+    <string name="cosmic_wallpaper_both">Home and lock</string>
+    <string name="cosmic_colour_named">Colour %1$s</string>
+    <string name="cosmic_picture_unreadable">That file is not a picture this phone can read</string>
+    <string name="cosmic_lock_failed">This phone does not let apps change the lock screen</string>
+    <string name="cosmic_card_opacity">How solid cards are</string>
+
+    <string name="cosmic_add_task">Add a task</string>
+    <string name="cosmic_todo_hint">Tap to add a task.</string>
+    <string name="cosmic_todo_composer">What needs doing?</string>
+    <string name="cosmic_notes_hint">Tap to write a note.</string>
+    <string name="cosmic_calendar_allow">Tap to show your calendar here</string>
+    <string name="cosmic_calendar_empty">Nothing planned today or tomorrow</string>
+    <string name="cosmic_all_day">All day</string>
+    <string name="cosmic_untitled">Untitled</string>
+    <string name="cosmic_more">%1$d more</string>
+    <string name="cosmic_media_allow">Tap to allow notification access, which shows what\'s playing</string>
+    <string name="cosmic_media_empty">Nothing playing</string>
+    <string name="cosmic_previous">Previous</string>
+    <string name="cosmic_next">Next</string>
+    <string name="cosmic_play">Play</string>
+    <string name="cosmic_pause">Pause</string>
+
+    <string name="cosmic_search_hint">Search</string>
+    <string name="cosmic_search_voice">Search by voice</string>
+    <string name="cosmic_search_lens">Search with the camera</string>
+
+    <string name="cosmic_now">Now</string>
+    <string name="cosmic_humidity">Humidity</string>
+    <string name="cosmic_wind">Wind</string>
+    <string name="cosmic_wind_value">%1$d km/h</string>
+    <string name="cosmic_wind_miles">%1$d mph</string>
+    <string name="cosmic_high_low">High %1$s, low %2$s</string>
+    <string name="cosmic_feels_line">%1$s, feels like %2$s</string>
+    <string name="cosmic_weather_loading">Getting the forecast…</string>
+    <string name="cosmic_weather_unavailable">No forecast right now. Tap to try again.</string>
+
+    <string name="cosmic_place_set">Set a location</string>
+    <string name="cosmic_place_title">Weather location</string>
+    <string name="cosmic_place_hint">City or town</string>
+    <string name="cosmic_place_none">No places found</string>
+    <string name="cosmic_place_offline">Couldn\'t search. Check your connection.</string>
+    <string name="cosmic_place_device">Use my location</string>
+    <string name="cosmic_place_device_note">Approximate, read once</string>
+    <string name="cosmic_place_no_position">Your location isn\'t available. Search for a city instead.</string>
+    <string name="cosmic_place_privacy">Weather data by Open-Meteo.com, which receives the approximate coordinates of the place you choose.</string>
+
+    <string name="cosmic_sky_clear">Clear</string>
+    <string name="cosmic_sky_mostly_clear">Mostly clear</string>
+    <string name="cosmic_sky_partly_cloudy">Partly cloudy</string>
+    <string name="cosmic_sky_overcast">Overcast</string>
+    <string name="cosmic_sky_fog">Fog</string>
+    <string name="cosmic_sky_drizzle">Drizzle</string>
+    <string name="cosmic_sky_rain">Rain</string>
+    <string name="cosmic_sky_snow">Snow</string>
+    <string name="cosmic_sky_showers">Showers</string>
+    <string name="cosmic_sky_snow_showers">Snow showers</string>
+    <string name="cosmic_sky_thunderstorm">Thunderstorm</string>
+
+    <!-- What holding an empty spot opens -->
+    <string name="cosmic_menu_widgets">Widgets</string>
+    <string name="cosmic_menu_widgets_note">Add one to this page</string>
+    <string name="cosmic_menu_apps">Apps</string>
+    <string name="cosmic_menu_apps_note">Put one on this page</string>
+    <string name="cosmic_menu_pages">Pages</string>
+    <string name="cosmic_menu_pages_note">Add, move or remove</string>
+    <string name="cosmic_menu_themes_note">Travel to another</string>
+    <string name="cosmic_menu_customise_note">Looks, dock and settings</string>
+    <string name="cosmic_menu_style">Hold menu</string>
+    <string name="cosmic_menu_ring">Ring</string>
+    <string name="cosmic_menu_list">List</string>
+
+    <!-- Pages -->
+    <string name="cosmic_pages_in">Pages in %1$s</string>
+    <string name="cosmic_pages_note">The house marks the page that Home brings you back to.</string>
+    <string name="cosmic_page_main">Main page</string>
+    <string name="cosmic_page_number">Page %1$d</string>
+    <string name="cosmic_page_make_main">Make this the main page</string>
+    <string name="cosmic_page_left">Move left</string>
+    <string name="cosmic_page_remove">Remove this page</string>
+    <string name="cosmic_page_removed">Page removed</string>
+    <string name="cosmic_page_add">Add a page</string>
+    <string name="cosmic_empty_title">This page is yours</string>
+    <string name="cosmic_empty_note">Hold any app or widget and drag it here. Or start with one of these.</string>
+    <string name="cosmic_empty_fill">Fill it for me</string>
+    <string name="cosmic_filled">Filled with what you use most</string>
+
+    <!-- Carrying things about. %1$s is an app, folder or widget -->
+    <string name="cosmic_no_room_here">No room here. Hold it at the edge for the next page</string>
+    <string name="cosmic_no_room_there">No room there. Nothing was moved</string>
+    <string name="cosmic_dock_full">The dock is full. Take one out first</string>
+    <string name="cosmic_locked">The layout is locked. Unlock it in Customise</string>
+    <string name="cosmic_added">%1$s added</string>
+    <string name="cosmic_removed">%1$s removed</string>
+    <string name="cosmic_in_dock">%1$s is in the dock</string>
+    <string name="cosmic_out_of_dock">%1$s is out of the dock</string>
+    <string name="cosmic_already_in_dock">%1$s is already in the dock</string>
+    <string name="cosmic_in_folder">%1$s is in %2$s</string>
+    <string name="cosmic_folder">Folder</string>
+    <string name="cosmic_widget">Widget</string>
+
+    <!-- The dock -->
+    <string name="cosmic_dock_edit">Tap − or +, or drag to reorder</string>
+    <string name="cosmic_dock_add">Add to the dock</string>
+    <string name="cosmic_dock_instead">Instead of %1$s</string>
+    <string name="cosmic_dock_swap">Swap for another app</string>
+    <string name="cosmic_dock_out">Take out</string>
+    <string name="cosmic_dock_remove">Take %1$s out of the dock</string>
+
+    <!-- Choosing apps -->
+    <string name="cosmic_add_app">Add an app</string>
+    <string name="cosmic_add_note">Tap to add it here, or hold and drag it to its place.</string>
+    <string name="cosmic_search_apps">Search all %1$d apps</string>
+    <string name="cosmic_used_most">Used most</string>
+    <string name="cosmic_all_your_apps">All your apps</string>
+    <string name="cosmic_no_app_found">No app called “%1$s”</string>
+    <string name="cosmic_clear">Clear</string>
+
+    <!-- Icons -->
+    <string name="cosmic_tab_icons">Icons</string>
+    <string name="cosmic_tab_parts">Widgets</string>
+    <string name="cosmic_change_icon">Change icon or name</string>
+    <string name="cosmic_icon_name">Name</string>
+    <string name="cosmic_icon_style">Style</string>
+    <string name="cosmic_icon_drawing">Drawing</string>
+    <string name="cosmic_icon_picture">Your own picture</string>
+    <string name="cosmic_icon_everywhere">Use this in every theme</string>
+    <string name="cosmic_icon_new_ones">New icons take %1$s\'s style by themselves.</string>
+    <string name="cosmic_icon_drawer_note">The app drawer keeps the app\'s own icon.</string>
+    <string name="cosmic_icon_reset_phone">Back to the phone\'s icon</string>
+    <string name="cosmic_icon_reset">Back to %1$s\'s style</string>
+    <string name="cosmic_icon_back">%1$s is back to normal</string>
+    <string name="cosmic_icons_shape">Shape of the phone\'s icons</string>
+    <string name="cosmic_icons_more">Find more icon packs</string>
+    <string name="cosmic_icons_note">To change a single icon, hold it on a page or in the dock.</string>
+    <string name="cosmic_shape_circle">Circle</string>
+    <string name="cosmic_shape_squircle">Squircle</string>
+    <string name="cosmic_shape_square">Square</string>
+
+    <!-- Kinds of app, as folders and categories are named -->
+    <string name="cosmic_group_talk">Talk</string>
+    <string name="cosmic_group_media">Media</string>
+    <string name="cosmic_group_work">Plans</string>
+    <string name="cosmic_group_travel">Travel</string>
+    <string name="cosmic_group_money">Money</string>
+    <string name="cosmic_group_health">Health</string>
+    <string name="cosmic_group_read">Reading</string>
+    <string name="cosmic_group_play">Games</string>
+    <string name="cosmic_group_home">Home</string>
+    <string name="cosmic_group_tools">Tools</string>
+
+    <string name="cosmic_set_columns">Columns</string>
+    <string name="cosmic_set_grid_note">What no longer fits moves to the next free place</string>
+    <string name="cosmic_set_lock">Lock the layout</string>
+    <string name="cosmic_set_lock_note">Nothing can be moved, added or removed by accident</string>
+    <string name="cosmic_set_list">List</string>
+    <string name="cosmic_set_drawer">App drawer</string>
+    <string name="cosmic_set_hidden">Hidden apps</string>
+    <string name="cosmic_set_hidden_none">None hidden</string>
+
+    <!-- The app drawer -->
+    <string name="cosmic_letters">Letters, now %1$s</string>
+    <string name="cosmic_category_every">All</string>
+    <string name="cosmic_category_rest">Other</string>
+    <string name="cosmic_category_private">Private</string>
+    <string name="cosmic_category_all">All of %1$s</string>
+    <string name="cosmic_category_of">Category of %1$s</string>
+    <string name="cosmic_category_none">None</string>
+    <string name="cosmic_category_name">Name</string>
+    <string name="cosmic_category_new">New category</string>
+    <string name="cosmic_category_add">Add a category</string>
+    <string name="cosmic_category_removed">%1$s is gone. Its apps are still in All</string>
+    <string name="cosmic_categories_intro">Apps are sorted on this phone. Tap a category to rename it or move apps into it. What you move stays where you put it.</string>
+    <string name="cosmic_move_up">Move %1$s up</string>
+    <string name="cosmic_move_down">Move %1$s down</string>
+    <string name="cosmic_remove_named">Remove %1$s</string>
+    <string name="cosmic_drawer_to_home">Add to home</string>
+    <string name="cosmic_drawer_to_dock">Add to dock</string>
+    <string name="cosmic_drawer_category">Change category</string>
+    <string name="cosmic_drawer_hide">Hide</string>
+    <string name="cosmic_app_hidden">%1$s is hidden</string>
+    <string name="cosmic_set_wheel">Wheel</string>
+    <string name="cosmic_set_grid">Grid</string>
+    <string name="cosmic_set_groups">Groups</string>
+    <string name="cosmic_set_cat_show">Show categories in the drawer</string>
+    <string name="cosmic_set_cat_show_note">A row you can swipe through</string>
+    <string name="cosmic_set_cat_edit">Edit categories</string>
+    <string name="cosmic_set_cat_edit_note">Rename, reorder, add your own, move apps</string>
+
+    <!-- Themes and their parts -->
+    <string name="cosmic_palette_vega">Vega</string>
+    <string name="cosmic_palette_sheliak">Sheliak</string>
+    <string name="cosmic_palette_sulafat">Sulafat</string>
+    <string name="cosmic_palette_corona">Corona</string>
+    <string name="cosmic_palette_penumbra">Penumbra</string>
+    <string name="cosmic_palette_blood_moon">Blood moon</string>
+    <string name="cosmic_travel_to">Travel to %1$s</string>
+    <string name="cosmic_back_to">Back to %1$s</string>
+    <string name="cosmic_next_theme">Next theme</string>
+    <string name="cosmic_previous_theme">Previous theme</string>
+    <string name="cosmic_part_of">Part of %1$s, so it keeps its place</string>
+    <string name="cosmic_part_hide">Hide this part</string>
+    <string name="cosmic_part_hidden">%1$s hidden. Its place is free</string>
+    <string name="cosmic_part_shown">%1$s is back in its place</string>
+    <string name="cosmic_pages_note_theme">The house marks the page that Home brings you back to. The first two pages belong to the theme, so they stay where they are.</string>
+    <string name="cosmic_theme_reset_done">%1$s is back to how it arrived</string>
+
+    <string name="cosmic_dock_changed">Your dock has the apps you picked</string>
+
+    <!-- Living wallpapers -->
+    <string name="cosmic_wallpaper_living">Living</string>
+    <string name="cosmic_stage_stays">%1$s stay</string>
+    <string name="cosmic_stage_anyway">Use it anyway</string>
+    <string name="cosmic_stage_back">Go back to the living one</string>
+    <string name="cosmic_lyra_covers">This covers the ring</string>
+    <string name="cosmic_lyra_goes_ring">The glowing ring round the clock</string>
+    <string name="cosmic_lyra_goes_breath">The ring breathing out when you arrive</string>
+    <string name="cosmic_lyra_stays">The clock, parts, dock and colours</string>
+    <string name="cosmic_umbra_covers">This covers the eclipse</string>
+    <string name="cosmic_umbra_goes">The eclipse, and its bead of light that shows the minute</string>
+    <string name="cosmic_umbra_stays">The clock, day, parts and side dock</string>
+    <string name="cosmic_umbra_keep">Keep the eclipse in front</string>
+
+    <!-- Docks -->
+    <string name="cosmic_all_apps_word">all apps</string>
+    <string name="cosmic_all_apps_key">All apps</string>
+    <string name="cosmic_search_or_open">Search or open anything</string>
+
+    <!-- Cassini -->
+    <string name="cosmic_cassini_name">Cassini</string>
+    <string name="cosmic_cassini_note">A ringed planet with five moons. Turn them, then tap one and fall towards it until it fills the sky.</string>
+    <string name="cosmic_palette_titan">Titan</string>
+    <string name="cosmic_palette_enceladus">Enceladus</string>
+    <string name="cosmic_palette_mimas">Mimas</string>
+    <string name="cosmic_moon_rhea">Rhea</string>
+    <string name="cosmic_moon_titan">Titan</string>
+    <string name="cosmic_moon_enceladus">Enceladus</string>
+    <string name="cosmic_moon_mimas">Mimas</string>
+    <string name="cosmic_moon_iapetus">Iapetus</string>
+    <string name="cosmic_moon_alarm">Alarm</string>
+    <string name="cosmic_moon_music">Music</string>
+    <string name="cosmic_moon_job">%1$s, %2$s</string>
+    <string name="cosmic_moon_alarm_at">%1$s %2$s</string>
+    <string name="cosmic_moon_no_alarm">No alarm set</string>
+    <string name="cosmic_moon_alarms">Open alarms</string>
+    <string name="cosmic_moon_free">Nothing planned</string>
+    <string name="cosmic_moon_done">Nothing left to do</string>
+    <plurals name="cosmic_moon_left">
+        <item quantity="one">%1$d thing left</item>
+        <item quantity="other">%1$d things left</item>
+    </plurals>
+    <string name="cosmic_moon_rise">Zoom out</string>
+    <string name="cosmic_cassini_covers">This covers Saturn</string>
+    <string name="cosmic_cassini_goes_saturn">Saturn, its rings and its moons. The moons become plain buttons</string>
+    <string name="cosmic_cassini_goes_dive">Watching a moon grow as you dive in</string>
+    <string name="cosmic_cassini_stays">The clock, the dock ring and everything the moons open</string>
+    <string name="cosmic_cassini_keep">Keep Saturn and its moons in front</string>
+
+    <!-- Europa -->
+    <string name="cosmic_europa_name">Europa</string>
+    <string name="cosmic_europa_note">A bright world of ice under a huge Jupiter. A melted window always shows what is next. Hold the ice and it opens wide.</string>
+    <string name="cosmic_palette_rust">Rust</string>
+    <string name="cosmic_palette_deep">Deep water</string>
+    <string name="cosmic_palette_moss">Moss</string>
+    <string name="cosmic_under_ice">Under the ice</string>
+    <string name="cosmic_ice_hold">Hold the ice</string>
+    <string name="cosmic_ice_calendar">Tap to show your calendar</string>
+    <string name="cosmic_next_up">Next</string>
+    <string name="cosmic_degrees_and_sky">%1$s and %2$s</string>
+    <string name="cosmic_europa_covers">This covers Jupiter and the ice</string>
+    <string name="cosmic_europa_goes_ice">Jupiter, and the cracked ice below it</string>
+    <string name="cosmic_europa_goes_sky">The pale sky. Text turns white so you can read it</string>
+    <string name="cosmic_europa_stays">The clock, the melted window and the ice dock</string>
+    <string name="cosmic_europa_keep">Keep Jupiter and the ice in front</string>
+
+    <!-- Things on a theme's first page that are turned by finger -->
+    <string name="cosmic_step_next">Next one</string>
+    <string name="cosmic_step_back">One back</string>
+
+    <!-- Voyager -->
+    <string name="cosmic_voyager_name">Voyager</string>
+    <string name="cosmic_voyager_note">Far from home, with a golden record at your thumb. Turn it and the sky moves through the hours of your day.</string>
+    <string name="cosmic_palette_gold">Gold</string>
+    <string name="cosmic_palette_signal">Signal</string>
+    <string name="cosmic_palette_beacon">Beacon</string>
+    <string name="cosmic_earth">Earth</string>
+    <string name="cosmic_record">Turn the record to change the hour</string>
+    <string name="cosmic_record_next">%1$s at %2$s</string>
+    <string name="cosmic_record_free">Free</string>
+    <string name="cosmic_voyager_covers">This covers the sunbeams</string>
+    <string name="cosmic_voyager_goes_beams">The beams of light and the pale dot</string>
+    <string name="cosmic_voyager_goes_hours">The sky changing colour with the hour you turn to</string>
+    <string name="cosmic_voyager_stays">The golden record, the probe, the clock and dock</string>
+
+    <!-- Cygnus -->
+    <string name="cosmic_cygnus_name">Cygnus</string>
+    <string name="cosmic_cygnus_note">A black hole with your apps caught in its spiral. Turn it to pull them in, and the next ones follow.</string>
+    <string name="cosmic_palette_accretion">Accretion</string>
+    <string name="cosmic_palette_blueshift">Blueshift</string>
+    <string name="cosmic_palette_pulsar">Pulsar</string>
+    <string name="cosmic_cygnus_covers">This covers the black hole</string>
+    <string name="cosmic_cygnus_goes_hole">The black hole, so your apps circle an empty spot</string>
+    <string name="cosmic_cygnus_stays">The spiral of apps, the clock and parts</string>
+    <string name="cosmic_cygnus_keep">Keep the black hole in front</string>
+
+    <!-- Olympus -->
+    <string name="cosmic_olympus_name">Olympus</string>
+    <string name="cosmic_olympus_note">A desert on Mars where each ridge is a day. Pull one down to uncover the next.</string>
+    <string name="cosmic_palette_sunset">Blue sunset</string>
+    <string name="cosmic_palette_dust">Dust</string>
+    <string name="cosmic_today">Today</string>
+    <string name="cosmic_tomorrow">Tomorrow</string>
+    <string name="cosmic_dunes">Pull the land down to see the next day</string>
+    <string name="cosmic_olympus_covers">This covers Mars</string>
+    <string name="cosmic_olympus_goes_dunes">The dunes, the sunset and the stars</string>
+    <string name="cosmic_olympus_goes_pull">Pulling the land down. The days become a plain list</string>
+    <string name="cosmic_olympus_stays">The clock, your days, parts and dock</string>
+
+    <string name="cosmic_home_lock">Lock the home screen</string>
+    <string name="cosmic_home_unlock">Unlock the home screen</string>
+    <string name="cosmic_system_settings">System settings</string>
+    <plurals name="cosmic_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d apps</item>
+    </plurals>
+    <string name="cosmic_palette_comet">Comet</string>
+    <string name="cosmic_palette_ion">Ion</string>
+    <string name="cosmic_mark_launchpad">Halley overhead</string>
+    <string name="cosmic_mark_launchpad_note">Our own wallpaper drifts as you turn the page</string>
+    <string name="cosmic_mark_lyra">Time inside the ring</string>
+    <string name="cosmic_mark_lyra_note">The nebula breathes out when you arrive</string>
+    <string name="cosmic_mark_umbra">The day on its side</string>
+    <string name="cosmic_mark_umbra_note">A bead of light marks the minute</string>
+    <string name="cosmic_mark_cassini">Rings and moons you can turn</string>
+    <string name="cosmic_mark_cassini_note">Tap the front moon to fall into it</string>
+    <string name="cosmic_mark_europa">A window in the ice</string>
+    <string name="cosmic_mark_europa_note">Hold it and it melts open</string>
+    <string name="cosmic_mark_voyager">The golden record</string>
+    <string name="cosmic_mark_voyager_note">Turn it through the hours of your day</string>
+    <string name="cosmic_mark_cygnus">Apps in the spiral</string>
+    <string name="cosmic_mark_cygnus_note">They fall in when you open them</string>
+    <string name="cosmic_mark_olympus">Each ridge is a day</string>
+    <string name="cosmic_mark_olympus_note">Pull one down for the next</string>
+    <string name="cosmic_tab_theme">Theme</string>
+    <string name="cosmic_tab_look">Look</string>
+    <!-- Icon packs -->
+    <string name="cosmic_pack_launchpad">Halley</string>
+    <string name="cosmic_pack_lyra">Nebula</string>
+    <string name="cosmic_pack_umbra">Corona</string>
+    <string name="cosmic_pack_cassini">Ringed</string>
+    <string name="cosmic_pack_europa">Ice</string>
+    <string name="cosmic_pack_voyager">Gold</string>
+    <string name="cosmic_pack_cygnus">Accretion</string>
+    <string name="cosmic_pack_olympus">Carved</string>
+    <!-- Last tab of Customise: grid, app drawer, notification dots -->
+    <string name="cosmic_tab_more">More</string>
+    <string name="cosmic_set_home_grid">Home screen grid</string>
+    <!-- Columns by rows -->
+    <string name="cosmic_set_grid_of" translatable="false">%1$d×%2$d</string>
+    <string name="cosmic_letters_theme">Theme letters</string>
+    <string name="cosmic_letters_plain">Plain letters</string>
+    <string name="cosmic_sky_home">Sky on home</string>
+    <string name="cosmic_sky_lock">On lock</string>
+    <string name="cosmic_sky_both">On both</string>
+    <string name="cosmic_full_movement">Full movement</string>
+    <string name="cosmic_calm">Calm</string>
+    <string name="cosmic_still">Still</string>
+    <string name="cosmic_drawer_own">Drawer: own icons</string>
+    <string name="cosmic_drawer_same">Drawer: same as home</string>
+    <string name="cosmic_dock_of">%1$s’s dock</string>
+    <string name="cosmic_dock_plain">Plain dock</string>
+    <string name="cosmic_dock_change">Change apps</string>
+    <string name="cosmic_dock_stays">These apps stay in every theme. Only the shape of the dock changes.</string>
+    <string name="cosmic_dock_take_out">Take %1$s out of the dock</string>
+    <string name="cosmic_menu_icons">Icons</string>
+    <string name="cosmic_menu_icons_note">Themes and packs</string>
+</resources>

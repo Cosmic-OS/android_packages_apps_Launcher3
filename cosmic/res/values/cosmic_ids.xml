@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- On icons in a list of apps, which have no menu of their own -->
+    <item type="id" name="cosmic_no_menu" />
+</resources>
