@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.greeting
 import app.cosmic.core.WallpaperKind
 import androidx.compose.foundation.layout.RowScope
 import android.Manifest
@@ -205,7 +206,10 @@ private fun BoxScope.DunePage() {
     val events by env.calendar.days.collectAsState()
     val report = (env.weather.state.collectAsState().value as? WeatherState.Ready)?.report
 
-    Column(Modifier.at(26f, 58f)) { Time(158f) }
+    Column(Modifier.at(26f, 58f)) {
+        Time(158f)
+        greeting(now)?.let { Label(it, 15.sp, LocalSkin.current.palette.accent, Modifier.padding(top = 2.dp)) }
+    }
     // Without the land there is nothing to pull down.
     if (LocalSkin.current.wallpaper != WallpaperKind.LIVING) return PlainDays(today, events, report)
     val name = dayOf(today, act.front)

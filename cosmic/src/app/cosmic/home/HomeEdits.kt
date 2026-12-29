@@ -344,23 +344,33 @@ class HomeEdits(private val launcher: QuickstepLauncher) : DragController.DragLi
         addToDock(app, rank)
     }
 
+    /** Fills the dock with [apps] and nothing else. */
+    fun setDock(apps: List<AppInfo>) = change(launcher.getString(R.string.cosmic_dock_set)) {
+        dockItems().forEach { launcher.activityComponent.itemDeleteHandler.removeItem(it.tag as ItemInfo, true, "chosen another dock") }
+        apps.take(dockSize).forEachIndexed(::putInDock)
+        onPagesChanged()
+    }
+
     /** Puts [app] in the dock's place [rank], instead of [old] if that is there. */
     fun addToDock(app: AppInfo, rank: Int, old: View? = null) {
         if (isInDock(app)) return say(launcher.getString(R.string.cosmic_already_in_dock, nameOf(app)))
         change(launcher.getString(R.string.cosmic_in_dock, nameOf(app))) {
             old?.let { launcher.activityComponent.itemDeleteHandler.removeItem(it.tag as ItemInfo, true, "swapped in the dock") }
-            val dock = launcher.hotseat
-            val x = dock.getCellXFromOrder(rank)
-            val y = dock.getCellYFromOrder(rank)
-            val page = dock
-            // A suggested app may be standing there.
-            page.getChildAt(x, y)?.let(page::removeView)
-            val info = app.makeWorkspaceItem(launcher)
-            // The launcher works the place out from the dock's page and cell.
-            launcher.modelWriter.addItemToDatabase(info, Favorites.CONTAINER_HOTSEAT, rank, x, y)
-            launcher.modelCallbacks.bindItems(listOf(info), true)
+            putInDock(rank, app)
             onPagesChanged()
         }
+    }
+
+    private fun putInDock(rank: Int, app: AppInfo) {
+        val dock = launcher.hotseat
+        val x = dock.getCellXFromOrder(rank)
+        val y = dock.getCellYFromOrder(rank)
+        // A suggested app may be standing there.
+        dock.getChildAt(x, y)?.let(dock::removeView)
+        val info = app.makeWorkspaceItem(launcher)
+        // The launcher works the place out from the dock's page and cell.
+        launcher.modelWriter.addItemToDatabase(info, Favorites.CONTAINER_HOTSEAT, rank, x, y)
+        launcher.modelCallbacks.bindItems(listOf(info), true)
     }
 
     /** Makes these the dock's apps, in this order. Folders and shortcuts in it stay. */

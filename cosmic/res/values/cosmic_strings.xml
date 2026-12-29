@@ -409,6 +409,18 @@
         <item>I dwell in Possibility.|Emily Dickinson</item>
     </string-array>
     <string name="cosmic_ice_hold">Hold the ice</string>
+    <string name="cosmic_ice_hold_name">Hold the ice, %1$s</string>
+    <string name="cosmic_record_for">For %1$s \u00b7 all worlds, all times</string>
+    <string name="cosmic_name">Your name</string>
+    <string name="cosmic_name_note">Your themes greet you with it. It stays on this phone.</string>
+    <string name="cosmic_welcome_name">What should we call you?</string>
+    <string name="cosmic_welcome_dock">Choose your dock</string>
+    <string name="cosmic_welcome_dock_note">Up to %1$d apps, in the order you tap them</string>
+    <string name="cosmic_dock_set">Your dock is ready</string>
+    <string name="cosmic_skip">Skip</string>
+    <string name="cosmic_good_morning">Good morning, %1$s</string>
+    <string name="cosmic_good_afternoon">Good afternoon, %1$s</string>
+    <string name="cosmic_good_evening">Good evening, %1$s</string>
     <string name="cosmic_ice_calendar">Tap to show your calendar</string>
     <string name="cosmic_next_up">Next</string>
     <string name="cosmic_degrees_and_sky">%1$s and %2$s</string>

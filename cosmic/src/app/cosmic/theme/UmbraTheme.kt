@@ -1,5 +1,7 @@
 package app.cosmic.theme
 
+import androidx.compose.foundation.layout.widthIn
+import app.cosmic.ui.nameOrNull
 import androidx.compose.foundation.layout.offset
 import app.cosmic.ui.at
 import app.cosmic.ui.OnScreen
@@ -167,6 +169,10 @@ private fun Time() {
             Label(now.dayOfMonth.toString(), 16.sp, palette.ink)
             Box(Modifier.size(26.dp, 1.dp).background(palette.muted))
             Label(now.month.getDisplayName(NameStyle.FULL, Locale.getDefault()), 16.sp, palette.ink)
+            nameOrNull()?.let { name ->
+                Box(Modifier.size(26.dp, 1.dp).background(palette.muted))
+                Label(name, 16.sp, palette.accent, Modifier.widthIn(max = 110.dp))
+            }
         }
         Label(
             now.format(rememberTimeFormat(padHour = false)), 96.sp * skin.clockScale, palette.ink,

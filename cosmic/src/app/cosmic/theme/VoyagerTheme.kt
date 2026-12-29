@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.nameOrNull
 import androidx.compose.ui.graphics.RectangleShape
 import app.cosmic.sky.canvas
 import app.cosmic.ui.clockTime
@@ -379,6 +380,7 @@ private fun Disc(act: Record, sky: SkyMotion, events: List<Event>) {
             textAlign = Paint.Align.CENTER
         }
     }
+    val engraved = nameOrNull()?.let { stringResource(R.string.cosmic_record_for, it) }
     Canvas(Modifier.fillMaxSize()) {
         rotate(-70f) { drawCircle(Brush.sweepGradient(*shine.zip(gold).toTypedArray(), center = center)) }
     }
@@ -405,6 +407,17 @@ private fun Disc(act: Record, sky: SkyMotion, events: List<Event>) {
             drawCircle(Color(0xFF7A1F12), 3.6f * u, Offset((150 - cos(a) * 110) * u, (150 - sin(a) * 110) * u))
         }
         drawCircle(Color(0xFF1D2733), 42 * u)
+        if (engraved != null) {
+            // As the real one has it, by hand round the middle. Often enough that some of it is always in sight.
+            val round = android.graphics.Path().apply { addCircle(center.x, center.y, 48 * u, android.graphics.Path.Direction.CW) }
+            val length = 2 * PI.toFloat() * 48 * u
+            val hand = Paint(pen).apply {
+                textAlign = Paint.Align.LEFT
+                textSize = 7.5f * u
+            }
+            val times = (length / (hand.measureText(engraved) + 12 * u)).toInt().coerceAtLeast(1)
+            repeat(times) { i -> drawIntoCanvas { it.nativeCanvas.drawTextOnPath(engraved, round, length * i / times, 0f, hand) } }
+        }
         val bright = Color(0xFFF0CF86)
         // The map of pulsars that says where the Sun is.
         for ((x, y) in listOf(-20f to -14f, 24f to 5f, -4f to 28f, 15f to -24f)) drawLine(bright, center, center + Offset(x, y) * u, line)

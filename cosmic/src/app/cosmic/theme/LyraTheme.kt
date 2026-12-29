@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.greeting
 import app.cosmic.core.IconPlate
 import app.cosmic.sky.stars
 import app.cosmic.sky.nebula
@@ -153,6 +154,7 @@ private fun LyraClock() {
     val grow = skin.clockScale
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(Modifier.shrinkToFit(), horizontalAlignment = Alignment.CenterHorizontally) {
+            greeting(now)?.let { Label(it, 17.sp * grow, palette.muted, font = display, tracking = 0.03.em) }
             DateLine(now, grow)
             Row(Modifier.overlapTop(14.dp * grow)) {
                 val (hour, minute) = now.format(rememberTimeFormat(padHour = false)).split(":")

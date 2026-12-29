@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.greeting
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Size
 import app.cosmic.ui.shrinkToFit
@@ -162,7 +163,9 @@ private fun BoxScope.Glance() {
     val palette = LocalSkin.current.palette
     val now by rememberNow()
     val events by env.calendar.events.collectAsState()
-    Column(Modifier.at(26f, 84f, 344f)) {
+    val hello = greeting(now)
+    Column(Modifier.at(26f, if (hello == null) 84f else 66f, 344f)) {
+        hello?.let { Label(it, 15.5.sp, palette.ink, Modifier.padding(bottom = 2.dp)) }
         Label(longDate(now.toLocalDate()), 26.sp, palette.ink, weight = FontWeight.Normal)
         Row(Modifier.padding(top = 6.dp, end = 24.dp), Arrangement.spacedBy(11.dp), Alignment.CenterVertically) {
             WeatherLine(15.5.sp)

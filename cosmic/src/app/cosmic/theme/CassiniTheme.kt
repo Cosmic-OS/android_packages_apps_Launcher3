@@ -1,5 +1,7 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.nameOrNull
+import android.graphics.PathMeasure
 import app.cosmic.sky.stride
 import app.cosmic.ui.clockTime
 import android.app.AlarmManager
@@ -351,6 +353,7 @@ private fun AlongTheRing(modifier: Modifier) {
     val now by rememberNow()
     val locale = Locale.getDefault()
     val date = "${now.dayOfWeek.getDisplayName(NameStyle.FULL, locale)}  ${now.dayOfMonth}  ${now.month.getDisplayName(NameStyle.FULL, locale)}"
+    val name = nameOrNull()
     val pen = remember(skin.body, skin.palette.accent) {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = skin.body.typeface
@@ -371,7 +374,9 @@ private fun AlongTheRing(modifier: Modifier) {
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
         pen.textSize = 15.sp.toPx()
-        drawIntoCanvas { it.nativeCanvas.drawTextOnPath(date, path, 0f, 0f, pen) }
+        // Someone with a long name has the date alone, rather than half a name.
+        val fits = pen.measureText("$date  \u00b7  $name") < PathMeasure(path, false).length
+        drawIntoCanvas { it.nativeCanvas.drawTextOnPath(if (name != null && fits) "$date  \u00b7  $name" else date, path, 0f, 0f, pen) }
     }
 }
 

@@ -1,5 +1,6 @@
 package app.cosmic.core
 
+import app.cosmic.ui.Welcome
 import app.cosmic.ui.Stage
 import kotlinx.coroutines.withContext
 import app.cosmic.base.CosmicPrefs
@@ -77,6 +78,12 @@ class CosmicHomeView @JvmOverloads constructor(
         launcher.lifecycleScope.launch { env.store.skin.collect { onSkin(launcher) } }
         launcher.lifecycleScope.launch { followOnLockScreen(launcher) }
         launcher.lifecycleScope.launch { followPhoneWallpaper(launcher) }
+        launcher.lifecycleScope.launch {
+            launcher.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                delay(700)
+                Welcome.showOnce(launcher)
+            }
+        }
         launcher.lifecycleScope.launch(Dispatchers.IO) { env.store.sweepFiles() }
     }
 

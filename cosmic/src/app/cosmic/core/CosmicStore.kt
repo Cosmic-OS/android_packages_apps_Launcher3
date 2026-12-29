@@ -40,6 +40,10 @@ data class CosmicState(
     val keepHome: Boolean = false,
     /** Apps chosen for a first dock, most wanted first, as component keys. */
     val picked: List<String> = emptyList(),
+    /** What someone wants to be called. Themes work it into their looks. */
+    val name: String = "",
+    /** Whether the name and the first dock were asked for. */
+    val welcomed: Boolean = false,
     val todos: List<Todo> = emptyList(),
     val notes: String = "",
     val place: Place? = null,

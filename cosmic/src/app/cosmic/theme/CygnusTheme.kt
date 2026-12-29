@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.greeting
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -120,7 +121,10 @@ object CygnusTheme : CosmicTheme {
 @Composable
 private fun BoxScope.HolePage() {
     // The apps on the spiral are the dock's.
-    Column(Modifier.at(0f, 548f, 390f), horizontalAlignment = Alignment.CenterHorizontally) {
+    val now by rememberNow()
+    val hello = greeting(now)
+    Column(Modifier.at(0f, if (hello == null) 548f else 526f, 390f), horizontalAlignment = Alignment.CenterHorizontally) {
+        hello?.let { Label(it, 15.sp, LocalSkin.current.palette.accent, Modifier.padding(bottom = 4.dp)) }
         Time()
         WeatherLine(14.sp)
     }

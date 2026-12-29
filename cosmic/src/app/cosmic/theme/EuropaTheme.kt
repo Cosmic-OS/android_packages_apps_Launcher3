@@ -1,5 +1,6 @@
 package app.cosmic.theme
 
+import app.cosmic.ui.nameOrNull
 import kotlin.math.roundToInt
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
@@ -363,7 +364,7 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
             val away = Offset(ice.x.x - 90, ice.y.x - 597).getDistance()
             alpha = (1 - ice.open.x * 4).coerceIn(0f, 1f) * smooth(100f, 140f, away)
         }.clip(CircleShape).background(Color(0xD9FFFFFF)).padding(horizontal = 14.dp, vertical = 8.dp),
-    ) { Label(stringResource(R.string.cosmic_ice_hold), 14.5.sp, rgb(0x1D2A34)) }
+    ) { Label(nameOrNull()?.let { stringResource(R.string.cosmic_ice_hold_name, it) } ?: stringResource(R.string.cosmic_ice_hold), 14.5.sp, rgb(0x1D2A34)) }
     Box(
         Modifier.at(0f, 430f, 390f, 270f).semantics {
             contentDescription = spoken

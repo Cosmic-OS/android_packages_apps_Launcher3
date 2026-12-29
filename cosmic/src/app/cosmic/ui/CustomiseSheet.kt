@@ -480,6 +480,12 @@ private fun MoreTab() {
         open()
     }
 
+    val state by env.store.state.collectAsState()
+    SheetHeading(stringResource(R.string.cosmic_name))
+    SheetField(
+        state.name, { name -> env.store.update { it.copy(name = name.take(Welcome.LONGEST)) } }, stringResource(R.string.cosmic_name_note), autoFocus = false,
+    )
+
     val profile = launcher.deviceProfile.inv
     val grids = remember {
         profile.parseAllGridOptions(launcher).distinctBy { it.numColumns to it.numRows }.sortedWith(compareBy({ it.numColumns }, { it.numRows }))
