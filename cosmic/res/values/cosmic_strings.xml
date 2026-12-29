@@ -373,6 +373,41 @@
     <string name="cosmic_palette_deep">Deep water</string>
     <string name="cosmic_palette_moss">Moss</string>
     <string name="cosmic_under_ice">Under the ice</string>
+    <string name="cosmic_ice_kind_calendar">Calendar</string>
+    <string name="cosmic_ice_kind_quote">A thought</string>
+    <string name="cosmic_ice_kind_tasks">Tasks</string>
+    <string name="cosmic_ice_kind_note">Secret note</string>
+    <string name="cosmic_ice_kind_photo">Photo</string>
+    <string name="cosmic_ice_kind_music">Music</string>
+    <string name="cosmic_ice_kind_forecast">Forecast</string>
+    <string name="cosmic_ice_kind_surprise">Surprise me</string>
+    <string name="cosmic_ice_surprise_note">Something different each time it melts, from whatever there is</string>
+    <string name="cosmic_ice_frozen">Something is frozen in here</string>
+    <string name="cosmic_ice_thought">A thought for today</string>
+    <string name="cosmic_ice_write">Tap to hide a note here</string>
+    <string name="cosmic_ice_note_hint">Only seen when the ice melts</string>
+    <string name="cosmic_ice_choose_photo">Tap to hide a photo here</string>
+    <string name="cosmic_ice_photo_choose">Choose a photo</string>
+    <string name="cosmic_ice_photo_other">Choose another photo</string>
+    <string name="cosmic_ice_no_tasks">No tasks left</string>
+    <string name="cosmic_ice_to_do">To do</string>
+    <string name="cosmic_ice_silence">Nothing is playing</string>
+    <string name="cosmic_ice_playing">Playing</string>
+    <string name="cosmic_ice_paused">Paused</string>
+    <string name="cosmic_ice_hours">Next hours</string>
+    <!-- What was said, a bar and who said it. -->
+    <string-array name="cosmic_ice_quotes">
+        <item>Heaven is under our feet as well as over our heads.|Henry David Thoreau</item>
+        <item>If Winter comes, can Spring be far behind?|Percy Bysshe Shelley</item>
+        <item>We are all in the gutter, but some of us are looking at the stars.|Oscar Wilde</item>
+        <item>To strive, to seek, to find, and not to yield.|Alfred Tennyson</item>
+        <item>We know what we are, but know not what we may be.|William Shakespeare</item>
+        <item>To see a World in a Grain of Sand.|William Blake</item>
+        <item>Hitch your wagon to a star.|Ralph Waldo Emerson</item>
+        <item>I am large, I contain multitudes.|Walt Whitman</item>
+        <item>Who has seen the wind? Neither I nor you.|Christina Rossetti</item>
+        <item>I dwell in Possibility.|Emily Dickinson</item>
+    </string-array>
     <string name="cosmic_ice_hold">Hold the ice</string>
     <string name="cosmic_ice_calendar">Tap to show your calendar</string>
     <string name="cosmic_next_up">Next</string>

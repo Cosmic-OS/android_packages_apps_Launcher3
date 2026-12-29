@@ -6,6 +6,7 @@ import app.cosmic.motion.Movement
 import android.content.Context
 import android.util.Log
 import app.cosmic.drawer.DrawerLook
+import app.cosmic.theme.UnderIce
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -46,6 +47,8 @@ data class CosmicState(
     val fahrenheit: Boolean? = null,
     /** Whether weather cards show hours rather than days. Null until chosen: each theme starts its own way. */
     val hourly: Boolean? = null,
+    /** What Europa hides. */
+    val ice: UnderIce = UnderIce(),
     val drawer: DrawerLook = DrawerLook(),
     val movement: Movement = Movement.FULL,
     /** Whether living wallpapers stand still while the phone saves battery. */

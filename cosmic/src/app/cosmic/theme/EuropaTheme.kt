@@ -1,7 +1,13 @@
 package app.cosmic.theme
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import app.cosmic.ui.clockTime
-import android.Manifest
 import android.view.View
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -48,7 +54,6 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.cosmic.core.CosmicEnv
 import app.cosmic.core.CosmicFonts
-import app.cosmic.core.CosmicRequests
 import app.cosmic.core.CosmicSheet
 import app.cosmic.core.CosmicTheme
 import app.cosmic.core.DockStyle
@@ -198,6 +203,9 @@ internal class Ice : Act {
     val x = Spring(272f, 200f, 0.9f)
     val y = Spring(578f, 200f, 0.9f)
     val open = Spring(0f, 200f, 0.62f)
+
+    /** How often it was melted. */
+    var turn by mutableIntStateOf(0)
     override val springs = listOf(x, y, open)
 
     val radius get() = (56 + open.x * 66).coerceAtLeast(0f)
@@ -281,16 +289,11 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
     val display = LocalSkin.current.display.family
     val sky = env.sky
     val view = LocalView.current
-    val events by env.calendar.events.collectAsState()
-    val allow = { CosmicRequests.permission(env.launcher, Manifest.permission.READ_CALENDAR) { env.calendar.refresh() } }
-    val lines = events?.take(4)?.map { hourOf(it) to it.title.ifBlank { stringResource(R.string.cosmic_untitled) } }
-    val title = stringResource(R.string.cosmic_under_ice)
-    val spoken = (listOf(title) + when {
-        lines == null -> listOf(stringResource(R.string.cosmic_calendar_allow))
-        lines.isEmpty() -> listOf(stringResource(R.string.cosmic_calendar_empty))
-        else -> lines.map { "${it.second} ${it.first}" }
-    }).joinToString(". ")
+    val found = secret(env, ice.turn)
+    val spoken = listOfNotNull(found.title, found.text.takeIf { found.isReady } ?: found.short.takeIf { found.lines.isEmpty() })
+        .plus(found.lines.map { "${it.second} ${it.first}" }).joinToString(". ")
 
+    val tap = rememberUpdatedState(found.tap)
     Canvas(Modifier.fillMaxSize()) {
         sky.frame
         val unit = size.width / 390
@@ -307,6 +310,16 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
         drawPath(shape, Color(0x59FFFFFF), style = Stroke(12 * unit, join = StrokeJoin.Round))
         drawPath(shape, Color.White, style = Stroke(3 * unit, join = StrokeJoin.Round))
         val shown = ((ice.radius - 56) / 30).coerceIn(0f, 1f)
+        found.photo?.let { photo ->
+            // It thaws into view. Words over it, if there are any, need it darker.
+            val half = 126 * unit
+            clipPath(shape) {
+                drawImage(
+                    photo, dstOffset = IntOffset((centre.x - half).roundToInt(), (centre.y - half).roundToInt()),
+                    dstSize = IntSize((half * 2).roundToInt(), (half * 2).roundToInt()), alpha = ice.wide * if (found.text == null) 1f else 0.4f,
+                )
+            }
+        }
         if (shown > 0.01f) {
             cracks.forEach { crack ->
                 val path = Path().apply { through(crack.map { (k, a) -> around(centre, a, (ice.radius + k * ice.wide) * unit) }) }
@@ -317,27 +330,26 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
     // The next thing, while the hole is small.
     val pale = rgb(0xEEF7FB)
     Column(Modifier.inHole(ice, sky) { show(1 - ice.wide, 1 + ice.wide * 0.3f) }.width(100.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        val next = events?.next()
-        if (next == null) {
-            val text = stringResource(if (events == null) R.string.cosmic_ice_calendar else R.string.cosmic_moon_free)
-            Label(text, 16.sp, pale, font = display, weight = FontWeight.Medium, maxLines = 3, align = TextAlign.Center, lineHeight = 1.15.em)
-        } else {
-            Label(stringResource(R.string.cosmic_next_up), 13.sp, rgb(0xB9DEEC))
-            Label(
-                next.title.ifBlank { stringResource(R.string.cosmic_untitled) }, 17.sp, pale, Modifier.padding(top = 2.dp, bottom = 3.dp), display,
-                FontWeight.Medium, tracking = 0.sp, maxLines = 2, align = TextAlign.Center, lineHeight = 1.12.em,
-            )
-            Label(hourOf(next), 13.sp, rgb(0xB9DEEC))
-        }
+        found.hint?.let { Label(it, 13.sp, rgb(0xB9DEEC)) }
+        Label(
+            found.short, if (found.hint == null) 16.sp else 17.sp, pale, Modifier.padding(top = 2.dp, bottom = 3.dp), display, FontWeight.Medium,
+            tracking = 0.sp, maxLines = if (found.hint == null) 3 else 2, align = TextAlign.Center, lineHeight = 1.14.em,
+        )
+        found.detail?.let { Label(it, 13.sp, rgb(0xB9DEEC), align = TextAlign.Center) }
     }
     // Everything, once it is wide open.
     Column(Modifier.inHole(ice, sky) { show(ice.wide, 0.8f + ice.wide * 0.2f) }.width(178.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Label(title, 20.sp, pale, Modifier.padding(bottom = 8.dp), display, FontWeight.Medium, tracking = 0.sp)
-        if (lines.isNullOrEmpty()) {
-            val text = stringResource(if (lines == null) R.string.cosmic_calendar_allow else R.string.cosmic_calendar_empty)
-            Label(text, 14.5.sp, pale, maxLines = 3, align = TextAlign.Center)
+        // Who said it comes after what was said.
+        val words = found.text
+        if (words == null || !found.isReady || found.lines.isNotEmpty()) found.title?.let { Heading(it, pale) }
+        if (words != null) {
+            val size = if (words.length > 90) 15.sp else 18.sp
+            Label(words, size, pale, font = display, weight = FontWeight.Medium, tracking = 0.sp, maxLines = 9, align = TextAlign.Center, lineHeight = 1.2.em)
+            if (found.isReady && found.lines.isEmpty()) found.title?.let { Label(it, 13.5.sp, rgb(0xB9DEEC), Modifier.padding(top = 9.dp), align = TextAlign.Center) }
+        } else if (!found.isReady) {
+            Label(found.short, 16.sp, pale, maxLines = 3, align = TextAlign.Center)
         }
-        lines?.forEach { (hour, name) ->
+        found.lines.forEach { (hour, name) ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), Arrangement.spacedBy(10.dp)) {
                 Label(hour, 14.5.sp, rgb(0xA9D3E4))
                 Label(name, 14.5.sp, pale)
@@ -356,12 +368,16 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
         Modifier.at(0f, 430f, 390f, 270f).semantics {
             contentDescription = spoken
             onClick {
-                if (events == null) allow()
-                true
+                found.tap?.invoke()
+                found.tap != null
             }
-        }.melts(ice, sky, view) { if (events == null) allow() },
+        }.melts(ice, sky, view) { tap.value?.invoke() },
     )
 }
+
+@Composable
+private fun Heading(text: String, pale: Color) =
+    Label(text, 20.sp, pale, Modifier.padding(bottom = 8.dp), LocalSkin.current.display.family, FontWeight.Medium, tracking = 0.sp)
 
 private fun GraphicsLayerScope.show(alpha: Float, scale: Float) {
     this.alpha = alpha.coerceIn(0f, 1f)
@@ -413,6 +429,7 @@ private fun Modifier.melts(ice: Ice, sky: SkyMotion, view: View, tap: () -> Unit
             }
             if (!mine && (event == null || ended - down.uptimeMillis >= HOLD)) {
                 mine = true
+                ice.turn++
                 view.parent?.requestDisallowInterceptTouchEvent(true)
                 view.click()
             }

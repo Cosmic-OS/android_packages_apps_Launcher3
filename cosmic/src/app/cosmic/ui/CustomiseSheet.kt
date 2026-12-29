@@ -1,5 +1,7 @@
 package app.cosmic.ui
 
+import app.cosmic.theme.UnderIceChoice
+import app.cosmic.theme.EuropaTheme
 import app.cosmic.home.DiscoverSwipe
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.android.launcher3.util.SettingsCache
@@ -631,6 +633,7 @@ private fun PartsTab(skin: Skin, edit: ((Look) -> Look) -> Unit) {
     val look = skin.look
     val colors = LocalSheet.current
     SheetSwitch(stringResource(skin.theme.markRes), look.mark, stringResource(skin.theme.markNoteRes)) { on -> edit { it.copy(mark = on) } }
+    if (skin.theme == EuropaTheme && look.mark) UnderIceChoice()
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(ThemePart.WEATHER, ThemePart.CALENDAR, ThemePart.TODO, ThemePart.MUSIC, ThemePart.NOTES, ThemePart.SEARCH).forEach { part ->
             val on = part in skin.parts
