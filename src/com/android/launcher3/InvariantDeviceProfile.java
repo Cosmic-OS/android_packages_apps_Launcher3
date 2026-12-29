@@ -73,6 +73,8 @@ import com.android.launcher3.util.TaskbarModeUtil;
 import com.android.launcher3.util.WindowBounds;
 import com.android.launcher3.util.window.WindowManagerProxy;
 
+import app.cosmic.core.CosmicStore;
+
 import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.util.ArrayList;
@@ -266,6 +268,14 @@ public class InvariantDeviceProfile {
                 mMainExecutor, i -> onConfigChanged());
         localeReceiver.register(actionsFilter(Intent.ACTION_LOCALE_CHANGED));
         lifeCycle.addCloseable(localeReceiver);
+
+        // The theme's own dock is only known once the user's files can be read.
+        if (CosmicStore.isLocked(context)) {
+            SimpleBroadcastReceiver unlockReceiver = new SimpleBroadcastReceiver(context,
+                    mMainExecutor, i -> onConfigChanged());
+            unlockReceiver.register(actionsFilter(Intent.ACTION_USER_UNLOCKED));
+            lifeCycle.addCloseable(unlockReceiver);
+        }
     }
 
     private void initGrid(String gridName) {

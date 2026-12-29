@@ -52,9 +52,10 @@ data class CosmicState(
     val restInSaver: Boolean = true,
 )
 
-class CosmicStore private constructor(private val context: Context) {
+class CosmicStore private constructor(private val context: Context, locked: Boolean = false) {
 
-    private val prefs = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+    /** Null until the phone is first unlocked after a restart, as nobody can read the file before that. */
+    private val prefs = if (locked) null else context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
     private val _state = MutableStateFlow(load())
     val state: StateFlow<CosmicState> = _state.asStateFlow()
 
@@ -73,18 +74,18 @@ class CosmicStore private constructor(private val context: Context) {
             _skin.value = skinOf(next)
         }
         _state.value = next
-        prefs.edit().putString(KEY_STATE, json.encodeToString(CosmicState.serializer(), next)).apply()
+        prefs?.edit()?.putString(KEY_STATE, json.encodeToString(CosmicState.serializer(), next))?.apply()
     }
 
     /** Drops the pictures and fonts that nothing uses any more. */
     fun sweepFiles() {
         flush()
-        CosmicFiles.sweep(context, prefs.getString(KEY_STATE, null) ?: return)
+        CosmicFiles.sweep(context, prefs?.getString(KEY_STATE, null) ?: return)
     }
 
     /** Waits until everything is in the file, for a backup that copies it. */
     fun flush() {
-        prefs.edit().commit()
+        prefs?.edit()?.commit()
     }
 
     fun updateLook(themeId: String, block: (Look) -> Look) = update { state ->
@@ -119,22 +120,23 @@ class CosmicStore private constructor(private val context: Context) {
     }
 
     private fun load(): CosmicState {
-        val saved = prefs.getString(KEY_STATE, null) ?: return CosmicState()
-        return runCatching { read(saved) }
+        val file = prefs ?: return CosmicState()
+        val saved = file.getString(KEY_STATE, null) ?: return CosmicState()
+        return runCatching { read(file, saved) }
             .onFailure {
                 Log.w(TAG, "Unreadable saved state, starting fresh", it)
-                prefs.edit().putString(KEY_BEFORE, saved).commit()
+                file.edit().putString(KEY_BEFORE, saved).commit()
             }
             .getOrDefault(CosmicState())
     }
 
-    private fun read(saved: String): CosmicState {
+    private fun read(file: SharedPreferences, saved: String): CosmicState {
         val tree = json.parseToJsonElement(saved).jsonObject
         if (StateMigration.isCurrent(tree)) return json.decodeFromJsonElement(CosmicState.serializer(), tree)
         val upgrade = StateMigration.upgrade(tree)
         val state = json.decodeFromJsonElement(CosmicState.serializer(), upgrade.state)
         upgrade.files.forEach { (path, name) -> CosmicFiles.adopt(context, path, name) }
-        prefs.edit()
+        file.edit()
             .putString(KEY_BEFORE, saved)
             .putString(KEY_STATE, json.encodeToString(CosmicState.serializer(), state))
             .commit()
@@ -166,7 +168,17 @@ class CosmicStore private constructor(private val context: Context) {
 
         @JvmStatic
         fun get(context: Context): CosmicStore = instance ?: synchronized(this) {
-            instance ?: CosmicStore(context.applicationContext).also { instance = it }
+            instance ?: if (isLocked(context)) {
+                // Not kept. What is made from it looks like stock and is made again after unlocking.
+                CosmicStore(context, locked = true)
+            } else {
+                CosmicStore(context.applicationContext).also { instance = it }
+            }
         }
+
+        /** Whether the phone hasn't been unlocked since it started. Quickstep is running by then. */
+        @JvmStatic
+        fun isLocked(context: Context): Boolean =
+            instance == null && context.getSystemService(UserManager::class.java)?.isUserUnlocked == false
     }
 }
