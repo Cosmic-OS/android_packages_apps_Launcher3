@@ -19,6 +19,8 @@ import static com.android.launcher3.WorkspaceLayoutManager.FIRST_SCREEN_ID;
 
 import android.util.SparseArray;
 
+import app.cosmic.home.CosmicHome;
+
 import com.android.launcher3.InvariantDeviceProfile;
 import com.android.launcher3.LauncherModel;
 import com.android.launcher3.LauncherSettings;
@@ -139,7 +141,7 @@ public class WorkspaceItemSpaceFinder {
             if (!excludedScreens.contains(screenId)
                     && findNextAvailableIconSpaceInScreen(
                             screenItems.get(screenId), startingFromCellX, startingFromCellY, spanX,
-                            spanY, cellXY)) {
+                            spanY, cellXY, screenId)) {
                 found = true;
                 break;
             }
@@ -154,7 +156,7 @@ public class WorkspaceItemSpaceFinder {
             // If we still can't find an empty space, then God help us all!!!
             if (!findNextAvailableIconSpaceInScreen(
                     screenItems.get(screenId), startingFromCellX, startingFromCellY, spanX, spanY,
-                    cellXY)) {
+                    cellXY, screenId)) {
                 throw new RuntimeException("Can't find space to add the item");
             }
         }
@@ -164,8 +166,10 @@ public class WorkspaceItemSpaceFinder {
 
     private boolean findNextAvailableIconSpaceInScreen(
             List<ItemInfo> occupiedPos, int startingFromCellX, int startingFromCellY, int spanX,
-            int spanY, int[] cellXY) {
+            int spanY, int[] cellXY, int screenId) {
         GridOccupancy occupied = new GridOccupancy(mIDP.numColumns, mIDP.numRows);
+        // Cosmic: a theme's own things have these cells.
+        occupied.setFixed(CosmicHome.coveredCells(screenId, mIDP.numColumns, mIDP.numRows));
 
         // Mark cells left-to-right, top-to-bottom as occupied from [0, 0] until
         // (startingFromCellX, startingFromCellY).

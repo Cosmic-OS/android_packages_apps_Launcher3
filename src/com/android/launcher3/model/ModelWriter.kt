@@ -18,6 +18,7 @@ package com.android.launcher3.model
 import android.content.ContentValues
 import android.content.Context
 import android.util.Log
+import app.cosmic.home.HomeLayouts
 import com.android.launcher3.Flags
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherSettings.Favorites
@@ -182,7 +183,12 @@ open class ModelWriter(
         ) {
             outChangeLog.itemsRemoved.add(info)
             if (holder != null && !info.isCustomWidget && info.isWidgetIdAllocated) {
-                holder.deleteAppWidgetId(info.appWidgetId)
+                modelExecutor.execute {
+                    // Cosmic: another theme's home may have the same widget.
+                    if (!HomeLayouts.isKept(model.modelDbController.db, info.appWidgetId)) {
+                        holder.deleteAppWidgetId(info.appWidgetId)
+                    }
+                }
             }
             this.deleteItemFromDatabase(info, reason)
         }

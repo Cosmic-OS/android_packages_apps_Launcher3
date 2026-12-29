@@ -19,6 +19,7 @@ package com.android.launcher3.model.data
 import android.util.SparseArray
 import androidx.core.util.putAll
 import androidx.core.util.valueIterator
+import app.cosmic.home.CosmicHome
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.Workspace
 import com.android.launcher3.util.IntArray
@@ -40,7 +41,8 @@ sealed class WorkspaceData : Iterable<ItemInfo> {
         if (screenSet.isEmpty) {
             screenSet.add(Workspace.FIRST_SCREEN_ID)
         }
-        return screenSet.array
+        // Cosmic: a theme's own pages are there with or without items, and pages can be moved.
+        return IntArray.wrap(*CosmicHome.pageOrder(screenSet.array.toArray()))
     }
 
     /** Returns the [ItemInfo] associated with the [id] or null */

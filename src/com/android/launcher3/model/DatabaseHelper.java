@@ -36,6 +36,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 
+import app.cosmic.home.HomeLayouts;
+
 import com.android.launcher3.AutoInstallsLayout;
 import com.android.launcher3.AutoInstallsLayout.LayoutParserCallback;
 import com.android.launcher3.Flags;
@@ -93,6 +95,11 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
         // In the case where neither onCreate nor onUpgrade gets called, we read the maxId from
         // the DB here
         mMaxItemId.compareAndSet(-1, initializeMaxItemId(getWritableDatabase()));
+    }
+
+    /** Cosmic: another theme's home may bring higher ids. */
+    void raiseMaxItemId() {
+        mMaxItemId.accumulateAndGet(initializeMaxItemId(getWritableDatabase()), Math::max);
     }
 
     @Override
@@ -319,6 +326,10 @@ public class DatabaseHelper extends SQLiteOpenHelper implements
             final IntSet validWidgets = IntSet.wrap(LauncherDbUtils.queryIntArray(false, db,
                     Favorites.TABLE_NAME, Favorites.APPWIDGET_ID,
                     "itemType=" + Favorites.ITEM_TYPE_APPWIDGET, null, null));
+            // Cosmic: a replaced layout may be brought back.
+            for (int widgetId : HomeLayouts.savedWidgetIds(db)) {
+                validWidgets.add(widgetId);
+            }
             boolean isAnyWidgetRemoved = false;
             for (int widgetId : allWidgets) {
                 if (!validWidgets.contains(widgetId)) {

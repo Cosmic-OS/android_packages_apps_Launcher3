@@ -15,6 +15,8 @@
  */
 package com.android.launcher3.model
 
+import app.cosmic.home.HomeLayouts
+import com.android.launcher3.util.SandboxContext
 import android.content.ContentValues
 import android.content.Context
 import android.database.Cursor
@@ -259,6 +261,14 @@ internal constructor(
             // This is the state we want to migrate to that is given by the idp
             val destDeviceState = DeviceGridState(idp)
 
+            // Cosmic: stock's own way of filling another grid's file drops the launcher's own widgets.
+            if (isReal) {
+                openHelper = createDatabaseHelper(forMigration = true, destDeviceState.dbFile)
+                HomeLayouts.carryOver(context, oldHelper.writableDatabase, openHelper.writableDatabase, idp.numColumns, idp.numRows)
+                destDeviceState.writeToPrefs(context)
+                modelDelegate.gridMigrationComplete(srcDeviceState, destDeviceState)
+                return
+            }
             val isAfterRestore = get(context).get(LauncherPrefs.IS_FIRST_LOAD_AFTER_RESTORE)
             val gridSizeMigrationLogic = migrationLogicFactory.get()
 
@@ -328,6 +338,10 @@ internal constructor(
     @WorkerThread
     @Synchronized
     fun loadDefaultFavoritesIfNecessary(): Boolean {
+        // Cosmic: another theme may be showing than when the launcher last loaded.
+        if (isReal && HomeLayouts.open(context, openHelper.writableDatabase, prefs.get(emptyDbCreatedKey))) {
+            prefs.putSync(emptyDbCreatedKey.to(true))
+        }
         if (prefs.get(emptyDbCreatedKey)) {
             Log.d(TAG, "loading default workspace")
 
@@ -338,7 +352,9 @@ internal constructor(
 
                 val usingExternallyProvidedLayout = loader != null
                 if (loader == null) {
-                    loader = getDefaultLayoutParser(widgetHolder)
+                    // Cosmic: the first home of a theme, or stock's where the theme has none.
+                    loader = HomeLayouts.loader(context, widgetHolder, openHelper, idp.numColumns, idp.numRows)
+                            ?: getDefaultLayoutParser(widgetHolder)
                 }
 
                 // There might be some partially restored DB items, due to buggy restore logic in
@@ -357,13 +373,26 @@ internal constructor(
                     )
                 }
                 clearFlagEmptyDbCreated()
+                settleCosmic()
                 return true
             } finally {
                 widgetHolder.destroy()
             }
         }
+        settleCosmic()
         return false
     }
+
+    /** Cosmic: moves what would lie under something the theme draws to the next free place. */
+    private fun settleCosmic() {
+        if (!isReal) return
+        HomeLayouts.settleOpen(context, openHelper.writableDatabase, idp.numColumns, idp.numRows)
+        openHelper.raiseMaxItemId()
+    }
+
+    /** Cosmic: a small picture of the home screen has a copy of what is showing, and changes nothing. */
+    private val isReal: Boolean
+        get() = context !is SandboxContext
 
     private fun getDefaultLayoutParser(widgetHolder: LauncherWidgetHolder): DefaultLayoutParser {
         return DefaultLayoutParser(

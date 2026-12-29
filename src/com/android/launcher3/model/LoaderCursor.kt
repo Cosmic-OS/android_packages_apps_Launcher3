@@ -27,6 +27,7 @@ import android.provider.BaseColumns
 import android.text.TextUtils
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import app.cosmic.home.CosmicHome
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherModel
 import com.android.launcher3.LauncherPrefs
@@ -481,7 +482,10 @@ constructor(
         }
 
         if (!occupied.containsKey(item.screenId)) {
-            occupied.put(item.screenId, GridOccupancy(countX + 1, countY + 1))
+            val screen = GridOccupancy(countX + 1, countY + 1)
+            // Cosmic: a theme's own things have these cells.
+            screen.setFixed(CosmicHome.coveredCells(context, item.screenId, countX, countY))
+            occupied.put(item.screenId, screen)
         }
         val occupancy = occupied[item.screenId]
 

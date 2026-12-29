@@ -22,6 +22,7 @@ import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.os.Process
 import android.util.Log
+import app.cosmic.home.HomeLayouts
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
@@ -159,6 +160,8 @@ constructor(
             widgetRestoreFlag,
             Favorites.ITEM_TYPE_APPWIDGET,
         )
+        // Cosmic: homes that are not showing came back too.
+        HomeLayouts.markRestored(db, baseItemRestoreFlag, widgetRestoreFlag)
 
         // Migrate ids. To avoid any overlap, we initially move conflicting ids to a temp
         // location. Using Long.MIN_VALUE since profile ids can not be negative, so there will
@@ -175,12 +178,14 @@ constructor(
                     tempLocationOffset++
                 }
                 restoreDbTaskWriteDao.migrateProfileId(oldId, shiftedNewId)
+                HomeLayouts.renumberProfile(db, oldId, shiftedNewId)
             }
         }
 
         // Migrate ids from their temporary id to their actual final id.
         tempMigratedIds.forEach { (oldId, newId) ->
             restoreDbTaskWriteDao.migrateProfileId(oldId, newId)
+            HomeLayouts.renumberProfile(db, oldId, newId)
         }
 
         if (mainProfileId != oldProfileId) {
