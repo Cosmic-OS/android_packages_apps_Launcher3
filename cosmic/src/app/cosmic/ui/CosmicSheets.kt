@@ -126,6 +126,7 @@ private fun NotesDialog(onClose: () -> Unit) {
 private fun PlacePicker(onDismiss: () -> Unit) {
     val env = LocalCosmic.current
     val scope = rememberCoroutineScope()
+    val state by env.store.state.collectAsState()
     var query by remember { mutableStateOf("") }
     var results by remember { mutableStateOf<List<Place>>(emptyList()) }
     var message by remember { mutableStateOf<Int?>(null) }
@@ -168,6 +169,10 @@ private fun PlacePicker(onDismiss: () -> Unit) {
                 }
             }
         }
+        Segments(
+            listOf(false to stringResource(R.string.cosmic_celsius), true to stringResource(R.string.cosmic_fahrenheit)),
+            state.fahrenheit ?: WeatherReport.phoneFahrenheit(),
+        ) { chosen -> env.store.update { it.copy(fahrenheit = chosen) } }
         SheetNote(stringResource(R.string.cosmic_place_privacy))
     }
 }

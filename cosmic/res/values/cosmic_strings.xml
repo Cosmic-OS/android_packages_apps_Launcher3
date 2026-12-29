@@ -110,6 +110,8 @@
     <string name="cosmic_place_set">Set a location</string>
     <string name="cosmic_place_title">Weather location</string>
     <string name="cosmic_place_hint">City or town</string>
+    <string name="cosmic_celsius">Celsius</string>
+    <string name="cosmic_fahrenheit">Fahrenheit</string>
     <string name="cosmic_place_none">No places found</string>
     <string name="cosmic_place_offline">Couldn\'t search. Check your connection.</string>
     <string name="cosmic_place_device">Use my location</string>

@@ -45,7 +45,33 @@ data class WeatherReport(
     val fahrenheit: Boolean,
     val hourly: List<HourSlot>,
     val daily: List<DaySlot>,
-)
+) {
+    /** The same forecast in the other units, so that choosing them needs no new one. */
+    fun inUnits(fahrenheit: Boolean): WeatherReport {
+        if (fahrenheit == this.fahrenheit) return this
+        fun degrees(value: Double) = if (fahrenheit) value * 9 / 5 + 32 else (value - 32) * 5 / 9
+        return copy(
+            temp = degrees(temp),
+            feels = degrees(feels),
+            wind = if (fahrenheit) wind / KM_PER_MILE else wind * KM_PER_MILE,
+            fahrenheit = fahrenheit,
+            hourly = hourly.map { it.copy(temp = degrees(it.temp)) },
+            daily = daily.map { it.copy(max = degrees(it.max), min = degrees(it.min)) },
+        )
+    }
+
+    companion object {
+        private const val KM_PER_MILE = 1.609344
+        private val FAHRENHEIT_COUNTRIES = setOf("US", "LR", "BS", "BZ", "KY", "PW", "FM", "MH")
+
+        /** What the phone is set to, under its regional preferences or else by its country. */
+        fun phoneFahrenheit(locale: Locale = Locale.getDefault()): Boolean = when (locale.getUnicodeLocaleType("mu")) {
+            "fahrenhe" -> true
+            "celsius" -> false
+            else -> locale.country in FAHRENHEIT_COUNTRIES
+        }
+    }
+}
 
 sealed interface WeatherState {
     /** No place chosen yet, so nothing has been requested. */
@@ -70,7 +96,7 @@ class WeatherRepository(private val context: Context, private val store: CosmicS
 
     init {
         scope.launch {
-            store.state.map { it.place }.distinctUntilChanged().collect { place ->
+            store.state.map { it.place to it.fahrenheit }.distinctUntilChanged().collect { (place, _) ->
                 if (place == null) {
                     prefs.edit().clear().apply()
                     _state.value = WeatherState.NoPlace
@@ -88,12 +114,13 @@ class WeatherRepository(private val context: Context, private val store: CosmicS
 
     private suspend fun refresh(force: Boolean) = mutex.withLock {
         val place = store.state.value.place ?: return@withLock
-        val cached = cached()?.takeIf { it.place == place }
+        val fahrenheit = store.state.value.fahrenheit ?: WeatherReport.phoneFahrenheit()
+        val cached = cached()?.takeIf { it.place == place }?.inUnits(fahrenheit)
         if (cached != null) _state.value = WeatherState.Ready(cached)
         val age = System.currentTimeMillis() - (cached?.fetchedAt ?: 0L)
         if (!force && cached != null && age in 0 until FRESH_MS) return@withLock
         if (cached == null) _state.value = WeatherState.Loading
-        val report = runCatching { fetch(place) }.getOrNull()
+        val report = runCatching { fetch(place, fahrenheit) }.getOrNull()
         when {
             report != null -> {
                 prefs.edit().putString(KEY, CosmicStore.json.encodeToString(WeatherReport.serializer(), report)).apply()
@@ -109,8 +136,7 @@ class WeatherRepository(private val context: Context, private val store: CosmicS
         runCatching { CosmicStore.json.decodeFromString(WeatherReport.serializer(), it) }.getOrNull()
     }
 
-    private fun fetch(place: Place): WeatherReport {
-        val fahrenheit = Locale.getDefault().country in FAHRENHEIT_COUNTRIES
+    private fun fetch(place: Place, fahrenheit: Boolean): WeatherReport {
         val url = Uri.parse("https://api.open-meteo.com/v1/forecast").buildUpon()
             .appendQueryParameter("latitude", place.latitude.toString())
             .appendQueryParameter("longitude", place.longitude.toString())
@@ -191,7 +217,6 @@ class WeatherRepository(private val context: Context, private val store: CosmicS
         const val KEY = "report"
         const val FRESH_MS = 30 * 60_000L
         const val STALE_MS = 6 * 60 * 60_000L
-        val FAHRENHEIT_COUNTRIES = setOf("US", "LR", "BS", "BZ", "KY", "PW", "FM", "MH")
     }
 }
 

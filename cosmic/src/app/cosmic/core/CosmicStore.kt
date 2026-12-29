@@ -42,6 +42,8 @@ data class CosmicState(
     val todos: List<Todo> = emptyList(),
     val notes: String = "",
     val place: Place? = null,
+    /** Whether temperatures are in Fahrenheit. Null until chosen: the phone's own setting counts. */
+    val fahrenheit: Boolean? = null,
     /** Whether weather cards show hours rather than days. Null until chosen: each theme starts its own way. */
     val hourly: Boolean? = null,
     val drawer: DrawerLook = DrawerLook(),
