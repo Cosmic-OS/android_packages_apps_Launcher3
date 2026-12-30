@@ -26,14 +26,20 @@ import java.time.LocalDateTime
 
 /** Asks once, on the first start, for a name and for the apps in the dock. Both can be left out. */
 object Welcome {
+    /** Whether it was shown since the launcher started. Left by going home, it waits for the next start. */
+    private var shown = false
+
     /** False if there is something to ask, but not yet. */
     fun showOnce(launcher: QuickstepLauncher): Boolean {
         val store = CosmicStore.get(launcher)
-        if (store.state.value.welcomed) return true
+        if (shown || store.state.value.welcomed) return true
         val ready = Settings.Secure.getInt(launcher.contentResolver, Settings.Secure.USER_SETUP_COMPLETE, 0) != 0 &&
             !launcher.isWorkspaceLoading && launcher.model.isModelLoaded() && launcher.hasWindowFocus() &&
             launcher.isInState(LauncherState.NORMAL) && AbstractFloatingView.getTopOpenView(launcher) == null
-        if (ready) show(launcher, store)
+        if (ready) {
+            shown = true
+            show(launcher, store)
+        }
         return ready
     }
 
