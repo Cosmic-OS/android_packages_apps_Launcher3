@@ -346,6 +346,9 @@ private fun Time(modifier: Modifier, size: Float) {
     )
 }
 
+/** How much of the line along the rings is on the screen. */
+private const val IN_SIGHT = 0.53f
+
 /** The date, written along the front of the rings. */
 @Composable
 private fun AlongTheRing(modifier: Modifier) {
@@ -374,8 +377,10 @@ private fun AlongTheRing(modifier: Modifier) {
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
         pen.textSize = 15.sp.toPx()
-        // Someone with a long name has the date alone, rather than half a name.
-        val fits = pen.measureText("$date  \u00b7  $name") < PathMeasure(path, false).length
+        // A long name makes the line smaller. If that isn't enough the date is alone, rather than with half a name.
+        val room = PathMeasure(path, false).length * IN_SIGHT / pen.measureText("$date  \u00b7  $name")
+        val fits = room > 0.78f
+        if (name != null && fits && room < 1) pen.textSize *= room
         drawIntoCanvas { it.nativeCanvas.drawTextOnPath(if (name != null && fits) "$date  \u00b7  $name" else date, path, 0f, 0f, pen) }
     }
 }

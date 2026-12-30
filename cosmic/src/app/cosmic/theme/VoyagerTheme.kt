@@ -408,14 +408,14 @@ private fun Disc(act: Record, sky: SkyMotion, events: List<Event>) {
         }
         drawCircle(Color(0xFF1D2733), 42 * u)
         if (engraved != null) {
-            // As the real one has it, by hand round the middle. Often enough that some of it is always in sight.
+            // As the real one has it, by hand round the middle. Often enough that one is always in sight.
             val round = android.graphics.Path().apply { addCircle(center.x, center.y, 48 * u, android.graphics.Path.Direction.CW) }
             val length = 2 * PI.toFloat() * 48 * u
             val hand = Paint(pen).apply {
                 textAlign = Paint.Align.LEFT
-                textSize = 7.5f * u
+                textSize = 8.5f * u
             }
-            val times = (length / (hand.measureText(engraved) + 12 * u)).toInt().coerceAtLeast(1)
+            val times = (length / (hand.measureText(engraved) + 22 * u)).toInt().coerceAtLeast(1)
             repeat(times) { i -> drawIntoCanvas { it.nativeCanvas.drawTextOnPath(engraved, round, length * i / times, 0f, hand) } }
         }
         val bright = Color(0xFFF0CF86)
