@@ -56,7 +56,7 @@ object Welcome {
                 true
             }
             OverlaySheet(overlay, shown, stringResource(if (dock) R.string.cosmic_welcome_dock else R.string.cosmic_welcome_name), finish) {
-                if (dock) Dock(launcher, store, finish) else Name(store) { dock = true }
+                if (dock) Dock(launcher, store, finish) else Name(store) { if (store.state.value.dockChosen) finish() else dock = true }
             }
         }
     }

@@ -44,6 +44,10 @@ data class CosmicState(
     val name: String = "",
     /** Whether the name and the first dock were asked for. */
     val welcomed: Boolean = false,
+    /** Whether the dock was already chosen while the phone was set up. */
+    val dockChosen: Boolean = false,
+    /** Whether the first home is to be filled once more, as it was made before anything was chosen. */
+    val fillAgain: Boolean = false,
     val todos: List<Todo> = emptyList(),
     val notes: String = "",
     val place: Place? = null,

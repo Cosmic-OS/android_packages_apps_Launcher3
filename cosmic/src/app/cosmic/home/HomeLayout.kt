@@ -153,11 +153,12 @@ object HomeLayouts {
     fun open(context: Context, db: SQLiteDatabase, empty: Boolean): Boolean {
         val store = CosmicStore.get(context)
         val theme = CosmicThemes.byId(store.state.value.themeId)
+        val again = store.state.value.fillAgain
         SQLiteTransaction(db).use { change ->
             val before = opened(db)
             val table = HOME + theme.id
             val fill = when {
-                empty -> {
+                empty || again -> {
                     listOf(DOCK, SPARE).forEach { db.execSQL("DROP TABLE IF EXISTS $it") }
                     true
                 }
@@ -186,6 +187,7 @@ object HomeLayouts {
             }
             markOpen(db, theme.id)
             change.commit()
+            if (again) store.update { it.copy(fillAgain = false) }
             return fill
         }
     }

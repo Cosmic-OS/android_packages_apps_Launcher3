@@ -378,6 +378,8 @@ class HomeEdits(private val launcher: QuickstepLauncher) : DragController.DragLi
         val old = dockItems().filter { (it.tag as ItemInfo).isApp }
         val room = dockSize - (dockItems().size - old.size)
         val apps = keys.mapNotNull(store::getApp).take(room.coerceAtLeast(0))
+        // None of them is known, which may only be because the apps haven't been read yet.
+        if (apps.isEmpty()) return
         if (apps.map { it.toComponentKey() } == old.map { (it.tag as ItemInfo).componentKey }) return
         val block = {
             old.forEach { launcher.activityComponent.itemDeleteHandler.removeItem(it.tag as ItemInfo, true, "another dock was chosen") }

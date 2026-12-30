@@ -14,6 +14,7 @@ import app.cosmic.world.PhoneTheme
 import app.cosmic.world.PhoneWeather
 import app.cosmic.world.Worlds
 import com.android.launcher3.uioverrides.QuickstepLauncher
+import com.android.launcher3.util.ComponentKey
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -26,6 +27,8 @@ import kotlinx.coroutines.launch
 object WholePhone {
     suspend fun follow(launcher: QuickstepLauncher): Nothing = coroutineScope {
         val resolver = launcher.contentResolver
+        // Somebody may have asked while there was no home screen. Before anything is told, or the phone would hear of the old theme once more.
+        answer(launcher)
         launch {
             launcher.cosmicHome.env.store.skin.map(::worn).distinctUntilChanged().collect { theme ->
                 UI_HELPER_EXECUTOR.execute {
@@ -47,8 +50,6 @@ object WholePhone {
         }
         resolver.registerContentObserver(Settings.Secure.getUriFor(PhoneTheme.ASKED), false, observer)
         try {
-            // Somebody may have asked while there was no home screen.
-            answer(launcher)
             awaitCancellation()
         } finally {
             resolver.unregisterContentObserver(observer)
@@ -63,11 +64,44 @@ object WholePhone {
     }
 
     private fun answer(launcher: QuickstepLauncher) {
-        val asked = Settings.Secure.getString(launcher.contentResolver, PhoneTheme.ASKED).orEmpty()
-        if (asked.isEmpty()) return
-        runCatching { Settings.Secure.putString(launcher.contentResolver, PhoneTheme.ASKED, "") }
-        val theme = CosmicThemes.all.firstOrNull { it.id == asked } ?: return
-        launcher.whenLoaded { Travel.to(launcher, theme) }
+        val resolver = launcher.contentResolver
+        val store = launcher.cosmicHome.env.store
+        val dock = Settings.Secure.getString(resolver, PhoneTheme.DOCK_ASKED).orEmpty()
+        val asked = Settings.Secure.getString(resolver, PhoneTheme.ASKED).orEmpty()
+        val theme = CosmicThemes.all.firstOrNull { it.id == asked }
+        val picked = dock.split(PhoneTheme.DOCK_SEPARATOR).mapNotNull { runCatching { ComponentKey.fromString(it) }.getOrNull() }
+
+        // Only setting the phone up asks about the dock. The launcher runs by then and has filled a home nobody has seen.
+        if (dock.isNotEmpty() && store.state.value.run { !welcomed && pages.isEmpty() }) {
+            store.update { state ->
+                state.copy(
+                    themeId = theme?.id ?: state.themeId,
+                    picked = picked.map { it.toString() }.ifEmpty { state.picked },
+                    dockChosen = true,
+                    fillAgain = true,
+                )
+            }
+            answered(launcher, PhoneTheme.ASKED, asked)
+            answered(launcher, PhoneTheme.DOCK_ASKED, dock)
+            Travel.show(launcher, Travel.firstOrder(CosmicThemes.byId(store.state.value.themeId)), 0)
+            launcher.model.forceReload("Cosmic")
+            return
+        }
+        // The home screen may be made again before this is done, and then has to find it still asked for.
+        if (asked.isNotEmpty()) launcher.whenLoaded {
+            theme?.let { Travel.to(launcher, it) }
+            answered(launcher, PhoneTheme.ASKED, asked)
+        }
+        if (dock.isNotEmpty()) launcher.whenLoaded {
+            if (picked.isNotEmpty()) launcher.cosmicHome.edits.setDock(picked, undo = false)
+            answered(launcher, PhoneTheme.DOCK_ASKED, dock)
+        }
+    }
+
+    /** Forgets what was [asked] for in [setting], unless it is something else by now. */
+    private fun answered(launcher: QuickstepLauncher, setting: String, asked: String) {
+        if (asked.isEmpty() || Settings.Secure.getString(launcher.contentResolver, setting) != asked) return
+        runCatching { Settings.Secure.putString(launcher.contentResolver, setting, "") }
     }
 
     private fun worn(skin: Skin): PhoneTheme {
