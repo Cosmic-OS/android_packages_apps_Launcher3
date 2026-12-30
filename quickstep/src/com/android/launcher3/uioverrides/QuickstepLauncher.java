@@ -55,8 +55,6 @@ import static com.android.launcher3.display.LauncherDisplayInfo.CHANGE_SHOW_DESK
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_APP_LAUNCH_TAP;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_HOME;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_SPLIT_SELECTION_EXIT_INTERRUPTED;
-import static com.android.launcher3.model.data.ItemInfoWithIcon.FLAG_NOT_PINNABLE;
-import static com.android.launcher3.popup.SystemShortcut.ADD_TO_HOME_SCREEN;
 import static com.android.launcher3.popup.SystemShortcut.APP_INFO;
 import static com.android.launcher3.popup.SystemShortcut.APP_LOCK;
 import static com.android.launcher3.popup.SystemShortcut.BUBBLE_SHORTCUT;
@@ -161,7 +159,6 @@ import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
 import com.android.launcher3.model.WellbeingModel;
 import com.android.launcher3.model.data.ItemInfo;
-import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.PredictedContainerInfo;
 import com.android.launcher3.organizer.ui.view.OrganizerActivity;
 import com.android.launcher3.popup.SystemShortcut;
@@ -575,17 +572,11 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
         shortcuts.add(SplitShortcut.SHORTCUT_FACTORY);
         shortcuts.add(WIDGETS);
         shortcuts.add(INSTALL);
-        // TODO(b/444744861): Update private space apps to have its own container.
-        boolean isPinnable = itemInfo instanceof ItemInfoWithIcon info
-                && (info.runtimeStatusFlags & FLAG_NOT_PINNABLE) == 0;
         if (container == CONTAINER_HOTSEAT || container == CONTAINER_DESKTOP
                 || /* Folder */ container > 0) {
             shortcuts.add(REMOVE);
-        } else if (isPinnable && (container == CONTAINER_ALL_APPS
-                || container == CONTAINER_ALL_APPS_PREDICTION)) {
-            shortcuts.add(ADD_TO_HOME_SCREEN);
-        }
-        if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
+        } else if (container == CONTAINER_ALL_APPS || container == CONTAINER_ALL_APPS_PREDICTION) {
+            // Cosmic: with an entry of its own to add an app, which heeds the lock of the home screen
             shortcuts.addAll(DrawerMenu.INSTANCE.getEntries());
         }
         shortcuts.add(DONT_SUGGEST_APP);

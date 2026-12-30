@@ -30,6 +30,7 @@ import com.android.launcher3.R
 import com.android.launcher3.allapps.BaseAllAppsAdapter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.SystemShortcut
 
 /** What holding an app in the drawer offers, before the launcher's own entries. */
@@ -55,12 +56,13 @@ object DrawerMenu {
     private fun entry(icon: Int, name: Int, changesLayout: Boolean = false, action: (QuickstepLauncher, AppInfo) -> Unit) =
         SystemShortcut.Factory { launcher: QuickstepLauncher, info: ItemInfo, view: View ->
             val app = info as? AppInfo ?: info.componentKey?.let(launcher.appsView!!.appsStore::getApp)
-            val locked = changesLayout && CosmicPrefs.getInstance(launcher).lockHomeScreen.firstCached()
-            if (app == null || locked) null else Entry(icon, name, launcher, info, view) { action(launcher, app) }
+            val isKept = changesLayout && (CosmicPrefs.getInstance(launcher).lockHomeScreen.firstCached() || (app != null && app.runtimeStatusFlags and ItemInfoWithIcon.FLAG_NOT_PINNABLE != 0))
+            if (app == null || isKept) null else Entry(icon, name, launcher, info, view) { action(launcher, app) }
         }
 
+    /** Always has its name beside it: nobody would know these by their drawings alone. */
     private class Entry(icon: Int, name: Int, launcher: QuickstepLauncher, info: ItemInfo, view: View, private val action: () -> Unit) :
-        SystemShortcut<QuickstepLauncher>(icon, name, launcher, info, view) {
+        SystemShortcut<QuickstepLauncher>(icon, name, launcher, info, view, false) {
         override fun onClick(view: View) {
             AbstractFloatingView.closeAllOpenViews(mTarget)
             action()
