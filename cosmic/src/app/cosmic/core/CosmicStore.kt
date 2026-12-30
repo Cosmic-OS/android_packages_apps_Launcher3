@@ -59,6 +59,8 @@ data class CosmicState(
     val ice: UnderIce = UnderIce(),
     val drawer: DrawerLook = DrawerLook(),
     val movement: Movement = Movement.FULL,
+    /** Whether cards are plain rather than glass. */
+    val solid: Boolean = false,
     /** Whether living wallpapers stand still while the phone saves battery. */
     val restInSaver: Boolean = true,
 )

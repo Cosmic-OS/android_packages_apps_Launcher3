@@ -63,6 +63,8 @@ import app.cosmic.ui.Label
 import app.cosmic.ui.OnScreen
 import app.cosmic.ui.at
 import app.cosmic.ui.rememberNow
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import kotlin.concurrent.thread
 
@@ -76,14 +78,10 @@ object LaunchpadTheme : CosmicTheme by LyraTheme {
     override val globe = Globe(
         Globe.Kind.BANDS, rgb(0x33207A), rgb(0x160B3D), rgb(0x6A3FC0), glow = rgb(0xD58BFF), tilt = 0.3f, open = 0.25f, light = Light(-0.35f, -0.8f, 0.45f),
     )
-    override val palettes = listOf(
-        look("comet", R.string.cosmic_palette_comet, 0xFFCF8A),
-        look("dust", R.string.cosmic_palette_dust, 0xFF9DB4),
-        look("ion", R.string.cosmic_palette_ion, 0x9FC4FF),
-    )
+    override val palettes = Worlds.byId("launchpad").tints.map(::look)
 
-    private fun look(key: String, name: Int, accent: Long) =
-        Palette(key, name, listOf(rgb(0x05030D), rgb(0x0C0424)), ink = Color.White, accent = rgb(accent), sheet = rgb(0x1A1533))
+    private fun look(tint: Tint) =
+        Palette(tint.key, tint.name, listOf(rgb(0x05030D), rgb(0x0C0424)), ink = Color.White, accent = tint.accent, sheet = rgb(0x1A1533))
 
     override val displayFont = CosmicFonts.JOST
     override val drawsIcons = false

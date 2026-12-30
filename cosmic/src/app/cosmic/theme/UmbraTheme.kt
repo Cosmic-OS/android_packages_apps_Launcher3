@@ -73,6 +73,8 @@ import app.cosmic.ui.rememberNow
 import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.format.TextStyle as NameStyle
 import java.util.Locale
@@ -86,11 +88,7 @@ object UmbraTheme : CosmicTheme {
     override val markRes = R.string.cosmic_mark_umbra
     override val markNoteRes = R.string.cosmic_mark_umbra_note
     override val globe = Globe(Globe.Kind.ECLIPSE, rgb(0x0C0B10), rgb(0x000000), rgb(0xFFF0DC), glow = rgb(0xE9A184))
-    override val palettes = listOf(
-        look("corona", R.string.cosmic_palette_corona, 0xFF7D5C),
-        look("penumbra", R.string.cosmic_palette_penumbra, 0xA9B9FF),
-        look("blood_moon", R.string.cosmic_palette_blood_moon, 0xFF4D4F),
-    )
+    override val palettes = Worlds.byId("umbra").tints.map(::look)
     override val displayFont = CosmicFonts.ANTON
     override val bodyFont = CosmicFonts.JOST
     override val dock = DockStyle.RAIL
@@ -104,8 +102,8 @@ object UmbraTheme : CosmicTheme {
     override val cardCorner = 6.dp
     override val cardLine = false
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0x050406), rgb(0x0B080B), rgb(0x120C10)), ink = rgb(0xF1E7DA), accent = rgb(accent),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x050406), rgb(0x0B080B), rgb(0x120C10)), ink = rgb(0xF1E7DA), accent = tint.accent,
         sheet = rgb(0x1A171B), band = rgb(0x1F191E), onAccent = rgb(0x1A1210),
     )
 

@@ -77,6 +77,8 @@ import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.steps
 import app.cosmic.ui.turns
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.LocalDate
 import java.time.format.TextStyle as NameStyle
@@ -94,11 +96,7 @@ object OlympusTheme : CosmicTheme {
     override val markRes = R.string.cosmic_mark_olympus
     override val markNoteRes = R.string.cosmic_mark_olympus_note
     override val globe = Globe(Globe.Kind.ROCK, rgb(0xC0623F), rgb(0x7A3825), rgb(0xE2A883), glow = rgb(0xFFB596), tilt = 0.4f, open = 0.2f)
-    override val palettes = listOf(
-        look("rust", R.string.cosmic_palette_rust, 0xFFB38A),
-        look("sunset", R.string.cosmic_palette_sunset, 0xA9D0EE),
-        look("dust", R.string.cosmic_palette_dust, 0xF3D79B),
-    )
+    override val palettes = Worlds.byId("olympus").tints.map(::look)
     override val displayFont = CosmicFonts.BIG_SHOULDERS
     override val bodyFont = CosmicFonts.JOST
     override val nameWeight = FontWeight.ExtraBold
@@ -110,8 +108,8 @@ object OlympusTheme : CosmicTheme {
     override val cardCorner = 10.dp
     override val cardLine = false
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0x0D090F), rgb(0x442119)), ink = rgb(0xFBEADB), accent = rgb(accent), sheet = rgb(0x2A1613),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x0D090F), rgb(0x442119)), ink = rgb(0xFBEADB), accent = tint.accent, sheet = rgb(0x2A1613),
         fill = rgb(0xFBEADB).copy(alpha = 0.09f),
     )
 

@@ -46,6 +46,8 @@ import app.cosmic.ui.glowAt
 import app.cosmic.ui.rememberNow
 import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 
 /** A black hole with the dock's apps caught in its spiral. On other pages it sinks to the bottom, and they circle it there. */
@@ -56,11 +58,7 @@ object CygnusTheme : CosmicTheme {
     override val markRes = R.string.cosmic_mark_cygnus
     override val markNoteRes = R.string.cosmic_mark_cygnus_note
     override val globe = Globe(Globe.Kind.HOLE, rgb(0xFFF0D8), rgb(0xFF8A3C), Color.White, tilt = -0.16f, open = 0.2f)
-    override val palettes = listOf(
-        look("accretion", R.string.cosmic_palette_accretion, 0xFFA45C),
-        look("blueshift", R.string.cosmic_palette_blueshift, 0x8FC0FF),
-        look("pulsar", R.string.cosmic_palette_pulsar, 0xA5F0CF),
-    )
+    override val palettes = Worlds.byId("cygnus").tints.map(::look)
     override val displayFont = CosmicFonts.MICHROMA
     override val bodyFont = CosmicFonts.JOST
     override val dock = DockStyle.SPIRAL
@@ -71,8 +69,8 @@ object CygnusTheme : CosmicTheme {
     override val cardCorner = 24.dp
     override val cardLine = true
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0x020203), rgb(0x080507)), ink = rgb(0xF7EFE6), accent = rgb(accent), sheet = rgb(0x191412),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x020203), rgb(0x080507)), ink = rgb(0xF7EFE6), accent = tint.accent, sheet = rgb(0x191412),
         fill = Color(0x9917100C),
     )
 

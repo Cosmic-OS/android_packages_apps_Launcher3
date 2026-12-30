@@ -93,6 +93,8 @@ import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
 import app.cosmic.sky.smooth
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -116,11 +118,7 @@ object EuropaTheme : CosmicTheme {
     override val light = true
     override val globe = Globe(Globe.Kind.ICE, rgb(0xF1F6F9), rgb(0xB4CDDD), rgb(0x7D4A37), glow = rgb(0xDCEFFF), tilt = 0.2f, open = 0.2f)
     private val jupiter = Globe(Globe.Kind.BANDS, rgb(0xEADFCE), rgb(0xC9A689), rgb(0xFBF5EA), glow = Color.White, tilt = -0.25f, open = 0.12f)
-    override val palettes = listOf(
-        look("rust", R.string.cosmic_palette_rust, 0xA8512F),
-        look("deep", R.string.cosmic_palette_deep, 0x1F5F8B),
-        look("moss", R.string.cosmic_palette_moss, 0x4E6B3A),
-    )
+    override val palettes = Worlds.byId("europa").tints.map(::look)
     override val displayFont = CosmicFonts.BODONI
     override val bodyFont = CosmicFonts.JOST
     override val dock = DockStyle.FLOES
@@ -133,8 +131,8 @@ object EuropaTheme : CosmicTheme {
     override val cardCorner = 30.dp
     override val cardLine = true
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0xEEF4F8), rgb(0xC3D6E3)), ink = Ink, accent = rgb(accent), muted = rgb(0x435766), sheet = rgb(0xF3F6F8),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0xEEF4F8), rgb(0xC3D6E3)), ink = Ink, accent = tint.accent, muted = rgb(0x435766), sheet = rgb(0xF3F6F8),
         fill = Color(0xA6FFFFFF), line = Color(0xD9FFFFFF),
     )
 

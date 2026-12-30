@@ -103,6 +103,8 @@ import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
 import app.cosmic.sky.smooth
 import app.cosmic.ui.turns
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.Instant
 import java.time.LocalDateTime
@@ -125,11 +127,7 @@ object CassiniTheme : CosmicTheme {
         Globe.Kind.BANDS, rgb(0xD9B98A), rgb(0xA97F55), rgb(0xF2DFBA), glow = rgb(0xF0C98C),
         ring = Globe.Ring(1.26f, 2.24f, rgb(0xD9C6A4)), tilt = -LEAN, open = 0.36f,
     )
-    override val palettes = listOf(
-        look("titan", R.string.cosmic_palette_titan, 0xEFC27A),
-        look("enceladus", R.string.cosmic_palette_enceladus, 0x9FD6F2),
-        look("mimas", R.string.cosmic_palette_mimas, 0xF29A78),
-    )
+    override val palettes = Worlds.byId("cassini").tints.map(::look)
     override val displayFont = CosmicFonts.JOST
     override val bodyFont = CosmicFonts.JOST
     override val nameWeight = FontWeight.ExtraLight
@@ -141,8 +139,8 @@ object CassiniTheme : CosmicTheme {
     override val cardCorner = 24.dp
     override val cardLine = true
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0x070607), rgb(0x17110D)), ink = rgb(0xF4EAD6), accent = rgb(accent), sheet = rgb(0x241B14),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x070607), rgb(0x17110D)), ink = rgb(0xF4EAD6), accent = tint.accent, sheet = rgb(0x241B14),
         fill = Color(0x8C1A140F),
     )
 

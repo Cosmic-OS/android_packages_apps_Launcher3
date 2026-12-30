@@ -99,6 +99,8 @@ import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
 import app.cosmic.ui.steps
 import app.cosmic.ui.turns
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.LocalDateTime
 import java.time.LocalTime
@@ -119,11 +121,7 @@ object VoyagerTheme : CosmicTheme {
     override val markRes = R.string.cosmic_mark_voyager
     override val markNoteRes = R.string.cosmic_mark_voyager_note
     override val globe = Globe(Globe.Kind.BANDS, rgb(0x2C50CF), rgb(0x4A78EE), rgb(0xE2EBFF), glow = rgb(0x8FB0FF), tilt = 0.35f, open = 0.3f)
-    override val palettes = listOf(
-        look("gold", R.string.cosmic_palette_gold, 0xF0CF86),
-        look("signal", R.string.cosmic_palette_signal, 0xA7E3FF),
-        look("beacon", R.string.cosmic_palette_beacon, 0xFFAB9A),
-    )
+    override val palettes = Worlds.byId("voyager").tints.map(::look)
     override val displayFont = CosmicFonts.SPACE_MONO
     override val bodyFont = CosmicFonts.SPACE_MONO
     override val dock = DockStyle.WORDS
@@ -134,8 +132,8 @@ object VoyagerTheme : CosmicTheme {
     override val cardCorner = 3.dp
     override val cardLine = true
 
-    private fun look(key: String, name: Int, accent: Long) = Palette(
-        key, name, listOf(rgb(0x1B2F3A), rgb(0x5B6886)), ink = rgb(0xE9EEF6), accent = rgb(accent), sheet = rgb(0x1D2733),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x1B2F3A), rgb(0x5B6886)), ink = rgb(0xE9EEF6), accent = tint.accent, sheet = rgb(0x1D2733),
     )
 
     override fun placeOf(part: ThemePart): PartPlace = frame.usual(part)

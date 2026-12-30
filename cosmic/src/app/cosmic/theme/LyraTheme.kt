@@ -56,6 +56,8 @@ import app.cosmic.ui.rememberNow
 import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
+import app.cosmic.world.Tint
+import app.cosmic.world.Worlds
 import com.android.launcher3.R
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -70,11 +72,7 @@ object LyraTheme : CosmicTheme {
     override val markRes = R.string.cosmic_mark_lyra
     override val markNoteRes = R.string.cosmic_mark_lyra_note
     override val globe = Globe(Globe.Kind.NEBULA, rgb(0x1B7F88), rgb(0x8A3F6B), rgb(0xF3937F))
-    override val palettes = listOf(
-        look("vega", R.string.cosmic_palette_vega, 0xF29C96, 0xD9705F, 0x1D7F86),
-        look("sheliak", R.string.cosmic_palette_sheliak, 0x9FE0C4, 0x3F9C86, 0x28506E),
-        look("sulafat", R.string.cosmic_palette_sulafat, 0xF3C27C, 0xB9743A, 0x5A3470),
-    )
+    override val palettes = Worlds.byId("lyra").tints.map(::look)
     override val displayFont = CosmicFonts.CORMORANT
     override val bodyFont = CosmicFonts.JOST
     override val dock = DockStyle.PILLS
@@ -85,9 +83,9 @@ object LyraTheme : CosmicTheme {
     override val cardCorner = 28.dp
     override val cardLine = true
 
-    private fun look(key: String, name: Int, accent: Long, shell: Long, heart: Long) = Palette(
-        key, name, listOf(rgb(0x081319)), ink = rgb(0xEFE6D8), accent = rgb(accent), sheet = rgb(0x16252B),
-        glow = rgb(shell), ember = rgb(heart),
+    private fun look(tint: Tint) = Palette(
+        tint.key, tint.name, listOf(rgb(0x081319)), ink = rgb(0xEFE6D8), accent = tint.accent, sheet = rgb(0x16252B),
+        glow = tint.shell!!, ember = tint.heart!!,
     )
 
     override fun placeOf(part: ThemePart): PartPlace = when (part) {

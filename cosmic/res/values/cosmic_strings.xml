@@ -298,12 +298,6 @@
     <string name="cosmic_set_cat_edit_note">Rename, reorder, add your own, move apps</string>
 
     <!-- Themes and their parts -->
-    <string name="cosmic_palette_vega">Vega</string>
-    <string name="cosmic_palette_sheliak">Sheliak</string>
-    <string name="cosmic_palette_sulafat">Sulafat</string>
-    <string name="cosmic_palette_corona">Corona</string>
-    <string name="cosmic_palette_penumbra">Penumbra</string>
-    <string name="cosmic_palette_blood_moon">Blood moon</string>
     <string name="cosmic_travel_to">Travel to %1$s</string>
     <string name="cosmic_back_to">Back to %1$s</string>
     <string name="cosmic_next_theme">Next theme</string>
@@ -339,9 +333,6 @@
     <!-- Cassini -->
     <string name="cosmic_cassini_name">Cassini</string>
     <string name="cosmic_cassini_note">A ringed planet with five moons. Turn them, then tap one and fall towards it until it fills the sky.</string>
-    <string name="cosmic_palette_titan">Titan</string>
-    <string name="cosmic_palette_enceladus">Enceladus</string>
-    <string name="cosmic_palette_mimas">Mimas</string>
     <string name="cosmic_moon_rhea">Rhea</string>
     <string name="cosmic_moon_titan">Titan</string>
     <string name="cosmic_moon_enceladus">Enceladus</string>
@@ -369,9 +360,6 @@
     <!-- Europa -->
     <string name="cosmic_europa_name">Europa</string>
     <string name="cosmic_europa_note">A bright world of ice under a huge Jupiter. A melted window always shows what is next. Hold the ice and it opens wide.</string>
-    <string name="cosmic_palette_rust">Rust</string>
-    <string name="cosmic_palette_deep">Deep water</string>
-    <string name="cosmic_palette_moss">Moss</string>
     <string name="cosmic_under_ice">Under the ice</string>
     <string name="cosmic_ice_kind_calendar">Calendar</string>
     <string name="cosmic_ice_kind_quote">A thought</string>
@@ -437,9 +425,6 @@
     <!-- Voyager -->
     <string name="cosmic_voyager_name">Voyager</string>
     <string name="cosmic_voyager_note">Far from home, with a golden record at your thumb. Turn it and the sky moves through the hours of your day.</string>
-    <string name="cosmic_palette_gold">Gold</string>
-    <string name="cosmic_palette_signal">Signal</string>
-    <string name="cosmic_palette_beacon">Beacon</string>
     <string name="cosmic_earth">Earth</string>
     <string name="cosmic_record">Turn the record to change the hour</string>
     <string name="cosmic_record_next">%1$s at %2$s</string>
@@ -452,9 +437,6 @@
     <!-- Cygnus -->
     <string name="cosmic_cygnus_name">Cygnus</string>
     <string name="cosmic_cygnus_note">A black hole with your apps caught in its spiral. Turn it to pull them in, and the next ones follow.</string>
-    <string name="cosmic_palette_accretion">Accretion</string>
-    <string name="cosmic_palette_blueshift">Blueshift</string>
-    <string name="cosmic_palette_pulsar">Pulsar</string>
     <string name="cosmic_cygnus_covers">This covers the black hole</string>
     <string name="cosmic_cygnus_goes_hole">The black hole, so your apps circle an empty spot</string>
     <string name="cosmic_cygnus_stays">The spiral of apps, the clock and parts</string>
@@ -463,8 +445,6 @@
     <!-- Olympus -->
     <string name="cosmic_olympus_name">Olympus</string>
     <string name="cosmic_olympus_note">A desert on Mars where each ridge is a day. Pull one down to uncover the next.</string>
-    <string name="cosmic_palette_sunset">Blue sunset</string>
-    <string name="cosmic_palette_dust">Dust</string>
     <string name="cosmic_today">Today</string>
     <string name="cosmic_tomorrow">Tomorrow</string>
     <string name="cosmic_dunes">Pull the land down to see the next day</string>
@@ -480,8 +460,6 @@
         <item quantity="one">%d app</item>
         <item quantity="other">%d apps</item>
     </plurals>
-    <string name="cosmic_palette_comet">Comet</string>
-    <string name="cosmic_palette_ion">Ion</string>
     <string name="cosmic_mark_launchpad">Halley overhead</string>
     <string name="cosmic_mark_launchpad_note">Our own wallpaper drifts as you turn the page</string>
     <string name="cosmic_mark_lyra">Time inside the ring</string>
