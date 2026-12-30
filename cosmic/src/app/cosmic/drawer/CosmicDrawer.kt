@@ -252,8 +252,9 @@ class CosmicDrawer private constructor(
     }
 
     private fun fillRow(apps: List<AppInfo>) {
+        // The launcher makes the drawer before its home screen. By the time it has apps, there is one.
+        if (apps.isEmpty()) return row.show(emptyList())
         val count = launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
-        val before = rowHeight
         row.show(
             when (rowOf(launcher)) {
                 DrawerLook.ROW_SUGGESTED -> launcher.cosmicHome.edits.mostUsed().filter { it in apps }.take(count)
@@ -261,7 +262,6 @@ class CosmicDrawer private constructor(
                 else -> emptyList()
             },
         )
-        if (rowHeight != before) appsView!!.layOutCosmic()
     }
 
     private fun cards(apps: List<AppInfo>, fewest: Int): List<GroupDrawer.Card> {
@@ -278,6 +278,8 @@ class CosmicDrawer private constructor(
         views.forEach { it.isVisible = it === own }
         bar.isVisible = hasBar && !searching
         row.isVisible = !searching
+        // The row or the bar may need another height than before.
+        appsView!!.layOutCosmic()
         // Letters only lead somewhere in a list that goes by them.
         appsView!!.findViewById<View>(R.id.fast_scroller)?.run {
             val useful = own == null && (look.sort == DrawerLook.BY_NAME || page != AdapterHolder.MAIN)
