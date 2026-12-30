@@ -470,7 +470,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
             calculateTaskSizeInternal(
                     context,
                     dp,
-                    /* claimedSpaceAbove= */0,
+                    // The name of a task is above it.
+                    /* claimedSpaceAbove= */orientationHandler.isLayoutNaturalToLauncher()
+                            ? res.getDimensionPixelSize(R.dimen.overview_task_name_space) : 0,
                     overviewActionsClaimedSpace,
                     res.getDimensionPixelSize(R.dimen.overview_minimum_next_prev_size) + taskMargin,
                     maxScale,

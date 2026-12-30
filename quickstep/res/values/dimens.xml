@@ -51,6 +51,8 @@
     <dimen name="task_thumbnail_app_lock_icon_size">36dp</dimen>
     <!--  The space under the focused task icon  -->
     <dimen name="overview_task_margin">16dp</dimen>
+    <!-- Room above a task for its name on phones: the chip, what it is set in by, and a gap -->
+    <dimen name="overview_task_name_space">52dp</dimen>
     <!--  The horizontal space between tasks  -->
     <dimen name="overview_page_spacing">16dp</dimen>
     <!--  The collapsed max width of the icon menu text  -->

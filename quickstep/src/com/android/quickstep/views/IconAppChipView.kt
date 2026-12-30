@@ -112,8 +112,10 @@ constructor(
         resources.getDimensionPixelSize(R.dimen.task_thumbnail_icon_view_start_margin)
     private val appIconSize =
         resources.getDimensionPixelSize(R.dimen.task_thumbnail_icon_menu_app_icon_collapsed_size)
+    /** On phones the name is above the task, on the wallpaper. On large screens it lies on the task. */
+    private val isAbove = !containerOf(context).deviceProfile.deviceProperties.isLargeScreen
     private val iconMenuElevation =
-        resources.getDimension(R.dimen.task_thumbnail_icon_menu_elevation)
+        if (isAbove) 0f else resources.getDimension(R.dimen.task_thumbnail_icon_menu_elevation)
     private val arrowSize =
         resources.getDimensionPixelSize(R.dimen.task_thumbnail_icon_menu_arrow_size)
     private val iconViewDrawableExpandedSize =
@@ -245,6 +247,8 @@ constructor(
         appTitle = findViewById(R.id.icon_title)
         iconArrowView = findViewById(R.id.icon_arrow)
         menuAnchorView = findViewById(R.id.icon_view_menu_anchor)
+        elevation = iconMenuElevation
+        if (isAbove) setBackgroundColor(context.getColor(R.color.customColorSurfaceEffect1))
     }
 
     fun setText(text: CharSequence?) {
@@ -286,7 +290,9 @@ constructor(
             this,
             iconMenuParams,
             iconMenuMarginTopStart,
-            iconMenuMarginTopStart,
+            if (isAbove && isLayoutNaturalToLauncher)
+                -resources.getDimensionPixelSize(R.dimen.overview_task_name_space)
+            else iconMenuMarginTopStart,
         )
         layoutParams = iconMenuParams
 
@@ -345,6 +351,9 @@ constructor(
             MeasureSpec.makeMeasureSpec(layoutParams.height, MeasureSpec.EXACTLY),
         )
     }
+
+    private fun containerOf(context: Context): RecentsViewContainer =
+        RecentsViewContainer.containerFromContext(context)
 
     private fun enableMarquee(isEnabled: Boolean) {
         // Marquee should not be enabled when is running test harness.

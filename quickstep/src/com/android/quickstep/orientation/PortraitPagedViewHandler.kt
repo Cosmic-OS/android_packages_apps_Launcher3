@@ -723,7 +723,9 @@ class PortraitPagedViewHandler : DefaultPagedViewHandler(), RecentsPagedOrientat
                 secondaryAppChipView.setSplitTranslationY(
                     (primarySnapshotHeight +
                             (if (deviceProfile.deviceProperties.isLargeScreen) 0
-                            else dividerThickness))
+                            else dividerThickness) -
+                            // Only the upper one has room above it.
+                            min(primaryIconParams.topMargin, 0))
                         .toFloat()
                 )
             }
