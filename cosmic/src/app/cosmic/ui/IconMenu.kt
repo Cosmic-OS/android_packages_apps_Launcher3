@@ -1,6 +1,8 @@
 package app.cosmic.ui
 
 import android.content.Context
+import android.graphics.drawable.Drawable
+import android.view.View
 import androidx.annotation.ColorRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -13,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
@@ -22,6 +25,8 @@ import app.cosmic.base.launcher
 import app.cosmic.core.CosmicSurface
 import app.cosmic.core.Jost
 import app.cosmic.core.LocalSkin
+import app.cosmic.core.WallpaperKind
+import app.cosmic.glass.GlassDrawable
 import app.cosmic.glass.GlassKind
 import app.cosmic.glass.glass
 import com.android.launcher3.R
@@ -47,6 +52,19 @@ object IconMenu {
             }
         }
     }
+
+    private fun env(context: Context) = runCatching { context.launcher.cosmicHome.env }.getOrNull()
+
+    /** The same pane for a menu made of views, with corners of [corner] pixels. */
+    fun pane(view: View, corner: Float): Drawable? {
+        val env = env(view.context) ?: return null
+        val skin = env.store.skin.value
+        val backdrop = env.backdrop.takeIf { skin.wallpaper != WallpaperKind.PHONE }
+        return GlassDrawable(view, { backdrop }, SheetColors.onGlass(skin.palette).sheet, (corner / view.resources.displayMetrics.density).dp, GlassKind.SHEET, thickness = skin.look.glass)
+    }
+
+    /** What is written on it. */
+    fun ink(context: Context): Int? = env(context)?.let { SheetColors.onGlass(it.store.skin.value.palette).ink.toArgb() }
 
     /** One pane of glass for each group of entries, or null where there is no theme. */
     @Composable

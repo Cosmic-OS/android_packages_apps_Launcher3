@@ -21,8 +21,12 @@ import android.animation.ObjectAnimator
 import android.animation.TimeInterpolator
 import android.animation.ValueAnimator
 import android.content.Context
+import android.content.res.ColorStateList
+import android.graphics.Color
 import android.graphics.Outline
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.ShapeDrawable
 import android.graphics.drawable.shapes.RectShape
 import android.util.AttributeSet
@@ -32,7 +36,10 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.LinearLayout
+import android.widget.TextView
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
+import app.cosmic.ui.IconMenu
 import com.android.app.animation.Interpolators
 import com.android.app.animation.Interpolators.clampToProgress
 import com.android.launcher3.AbstractFloatingView
@@ -165,12 +172,25 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         if (viewId != View.NO_ID) {
             menuOptionView.id = viewId
         }
+        // Cosmic: on glass, the entries have no ground of their own
+        val ink = IconMenu.ink(context)
         menuOptionView.background =
-            ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_item_bg, context.theme)
+            if (ink != null)
+                RippleDrawable(
+                    ColorStateList.valueOf(ColorUtils.setAlphaComponent(ink, 0x26)),
+                    null,
+                    ColorDrawable(Color.WHITE),
+                )
+            else ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_item_bg, context.theme)
         menuOption.setIconAndLabelFor(
             menuOptionView.findViewById(R.id.icon),
             menuOptionView.findViewById(R.id.text),
         )
+        if (ink != null) {
+            menuOptionView.findViewById<TextView>(R.id.text).setTextColor(ink)
+            menuOptionView.findViewById<View>(R.id.icon).backgroundTintList =
+                ColorStateList.valueOf(ink)
+        }
         val lp = menuOptionView.layoutParams as LayoutParams
         taskView.pagedOrientationHandler.setLayoutParamsForTaskMenuOptionItem(
             lp,
@@ -218,6 +238,13 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         background =
             ResourcesCompat.getDrawable(resources, R.drawable.app_chip_menu_bg, context.theme)
 
+        // Cosmic: glass of the theme
+        val pane = IconMenu.pane(this, TaskCornerRadius.get(context))
+        if (pane != null) {
+            optionLayout.background = null
+            background = pane
+        }
+
         orientationHandler.setTaskOptionsMenuLayoutOrientation(
             deviceProfile,
             optionLayout,
@@ -237,7 +264,7 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
         pivotX = 0f
         pivotY = 0f
         rotation = orientationHandler.degreesRotated
-        elevation = resources.getDimension(R.dimen.task_thumbnail_icon_menu_elevation)
+        elevation = if (pane != null) 0f else resources.getDimension(R.dimen.task_thumbnail_icon_menu_elevation)
 
         translationX = orientationHandler.getTaskMenuX(thumbnailAlignedX, iconView)
         translationY = orientationHandler.getTaskMenuY(thumbnailAlignedY, this, iconView)
