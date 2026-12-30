@@ -617,7 +617,7 @@ private class AllAppsButton(context: Context) : View(context) {
     fun restyle() {
         val skin = CosmicHome.skin(context) ?: return
         background = when (skin.dock.style) {
-            DockStyle.BAR -> skin.glass(this, 26.dp)
+            DockStyle.BAR -> skin.glass(this, 26.dp, GlassKind.CHIP)
             DockStyle.SPIRAL -> skin.glass(this, 23.dp, GlassKind.CHIP)
             else -> CosmicHome.dockStyle(context, skin).newBackground(this)
         }

@@ -1,5 +1,6 @@
 package app.cosmic.ui
 
+import app.cosmic.glass.GlassKind
 import app.cosmic.glass.glass
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.geometry.Offset
@@ -390,7 +391,7 @@ fun SearchBar(modifier: Modifier = Modifier) {
                 .pressable(0.98f) { env.search() }
                 .semantics { contentDescription = description }
                 .then(if (narrow) Modifier.size(minOf(maxWidth, maxHeight, 52.dp)) else Modifier.fillMaxWidth().heightIn(max = 50.dp).height(50.dp))
-                .glass(25.dp, palette.sheet, thickness = skin.look.glass, plain = fill)
+                .glass(25.dp, palette.sheet, GlassKind.CHIP, skin.look.glass, plain = fill)
                 .clip(CircleShape)
                 .padding(start = if (narrow) 0.dp else 16.dp, end = if (narrow) 0.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,

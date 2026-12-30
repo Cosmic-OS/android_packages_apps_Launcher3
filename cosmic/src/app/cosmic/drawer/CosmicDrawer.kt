@@ -347,7 +347,7 @@ class CosmicDrawer private constructor(
         val field = appsView!!.searchView
         val skin = store.skin.value
         val dp = field.resources.displayMetrics.density
-        field.background = skin.glass(field, 30.dp, GlassKind.SHEET)
+        field.background = skin.glass(field, 30.dp, GlassKind.CHIP)
         // As wide as the one on the home screen, which it takes the place of.
         (field.layoutParams as? MarginLayoutParams)?.let {
             it.marginStart = (17 * dp).toInt()
