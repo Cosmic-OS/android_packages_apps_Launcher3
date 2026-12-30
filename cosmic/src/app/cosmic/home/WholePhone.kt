@@ -7,7 +7,11 @@ import android.provider.Settings
 import android.util.Log
 import app.cosmic.core.CosmicThemes
 import app.cosmic.core.Skin
+import app.cosmic.data.WeatherState
+import app.cosmic.ui.degrees
+import app.cosmic.ui.skyName
 import app.cosmic.world.PhoneTheme
+import app.cosmic.world.PhoneWeather
 import app.cosmic.world.Worlds
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.util.Executors.UI_HELPER_EXECUTOR
@@ -15,9 +19,10 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.launch
 
-/** Tells the rest of the phone which theme is worn, and changes it when the drawer's row of planets asks for another. */
+/** Tells the rest of the phone which theme is worn and what the weather is, and changes it when the drawer's row of planets asks for another. */
 object WholePhone {
     suspend fun follow(launcher: QuickstepLauncher): Nothing = coroutineScope {
         val resolver = launcher.contentResolver
@@ -26,6 +31,14 @@ object WholePhone {
                 UI_HELPER_EXECUTOR.execute {
                     runCatching { Settings.Secure.putString(resolver, PhoneTheme.WORN, theme.toString()) }
                         .onFailure { Log.w("CosmicWholePhone", "The phone can't be told", it) }
+                }
+            }
+        }
+        launch {
+            launcher.cosmicHome.env.weather.state.mapNotNull { told(launcher, it) }.distinctUntilChanged().collect { weather ->
+                UI_HELPER_EXECUTOR.execute {
+                    runCatching { Settings.Secure.putString(resolver, PhoneWeather.SETTING, weather) }
+                        .onFailure { Log.w("CosmicWholePhone", "The weather can't be told", it) }
                 }
             }
         }
@@ -40,6 +53,13 @@ object WholePhone {
         } finally {
             resolver.unregisterContentObserver(observer)
         }
+    }
+
+    /** The weather in a few words, nothing if there is none, and null while that isn't known yet. */
+    private fun told(launcher: QuickstepLauncher, state: WeatherState): String? = when (state) {
+        is WeatherState.Ready -> state.report.run { PhoneWeather(fetchedAt, "${degrees(temp)} ${launcher.getString(skyName(code))}").toString() }
+        WeatherState.Loading -> null
+        else -> ""
     }
 
     private fun answer(launcher: QuickstepLauncher) {
