@@ -330,10 +330,10 @@ private fun BoxScope.Melt(ice: Ice, env: CosmicEnv) {
     }
     // The next thing, while the hole is small.
     val pale = rgb(0xEEF7FB)
-    Column(Modifier.inHole(ice, sky) { show(1 - ice.wide, 1 + ice.wide * 0.3f) }.width(100.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    Column(Modifier.inHole(ice, sky) { show(1 - ice.wide, 1 + ice.wide * 0.3f) }.width(94.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         found.hint?.let { Label(it, 13.sp, rgb(0xB9DEEC)) }
         Label(
-            found.short, if (found.hint == null) 16.sp else 17.sp, pale, Modifier.padding(top = 2.dp, bottom = 3.dp), display, FontWeight.Medium,
+            found.short, if (found.hint == null) 15.sp else 17.sp, pale, Modifier.padding(top = 2.dp, bottom = 3.dp), display, FontWeight.Medium,
             tracking = 0.sp, maxLines = if (found.hint == null) 3 else 2, align = TextAlign.Center, lineHeight = 1.14.em,
         )
         found.detail?.let { Label(it, 13.sp, rgb(0xB9DEEC), align = TextAlign.Center) }
