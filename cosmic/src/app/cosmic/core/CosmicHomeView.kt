@@ -23,6 +23,7 @@ import app.cosmic.home.CosmicHome
 import app.cosmic.home.HomeEdits
 import app.cosmic.home.LockScreen
 import app.cosmic.home.restyleDockButton
+import app.cosmic.home.WholePhone
 import app.cosmic.home.whenLoaded
 import app.cosmic.home.whenSettled
 import app.cosmic.ui.CosmicSheets
@@ -78,6 +79,7 @@ class CosmicHomeView @JvmOverloads constructor(
         launcher.lifecycleScope.launch { env.store.skin.collect { onSkin(launcher) } }
         launcher.lifecycleScope.launch { followOnLockScreen(launcher) }
         launcher.lifecycleScope.launch { followPhoneWallpaper(launcher) }
+        launcher.lifecycleScope.launch { WholePhone.follow(launcher) }
         launcher.lifecycleScope.launch {
             launcher.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 repeat(20) {
