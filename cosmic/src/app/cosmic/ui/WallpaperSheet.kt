@@ -155,7 +155,7 @@ fun WallpaperPicker(skin: Skin, onlyTiles: Boolean = false, edit: ((Look) -> Loo
             val name = photo.title.ifEmpty { photo.name.replace('-', ' ') }
             Tile(photo.title, skin.photo == photo, {
                 show(PictureSource.Asset(photo.file)) { look, darken ->
-                    look.copy(wallpaper = look.wallpaper.copy(kind = WallpaperKind.PHOTO, photo = photo.name, darken = darken))
+                    look.copy(wallpaper = look.wallpaper.copy(kind = WallpaperKind.PHOTO, photo = photo.name, darken = photo.darken ?: darken))
                 }
             }, description = name) { PhotoStill(photo, Modifier.fillMaxSize()) }
         }

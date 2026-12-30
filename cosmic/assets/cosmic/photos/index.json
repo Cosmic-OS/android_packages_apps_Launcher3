@@ -1,150 +1,126 @@
 {
- "lyra": [
+ "launchpad": [
   {
-   "name": "orion",
-   "title": "Heart of Orion",
-   "credit": "NASA/JPL-Caltech/STScI"
+   "name": "liftoff",
+   "title": "Lift-off"
   },
   {
-   "name": "mystic",
-   "title": "Mystic Mountain",
-   "credit": "NASA, ESA, STScI"
+   "name": "firstlight",
+   "title": "First light"
   },
   {
-   "name": "cliffs",
-   "title": "Cosmic Cliffs",
-   "credit": "NASA, ESA, CSA, STScI"
-  },
-  {
-   "name": "eagle",
-   "title": "Eagle Nebula",
-   "credit": "NASA/JPL-Caltech"
+   "name": "slipstream",
+   "title": "Slipstream"
   }
  ],
  "umbra": [
   {
-   "name": "diamond",
-   "title": "Eclipse of 2017",
-   "credit": "NASA/Aubrey Gemignani"
+   "name": "totality",
+   "title": "Totality"
   },
   {
-   "name": "crescent",
-   "title": "Moon from Artemis",
-   "credit": "NASA"
+   "name": "ember",
+   "title": "Ember"
   },
   {
-   "name": "moonrise",
-   "title": "Supermoon",
-   "credit": "NASA/Bill Ingalls"
+   "name": "penumbra",
+   "title": "Penumbra"
   }
  ],
  "cassini": [
   {
-   "name": "portrait",
-   "title": "Saturn portrait",
-   "credit": "NASA/JPL"
+   "name": "ringplane",
+   "title": "Ring plane"
   },
   {
-   "name": "edge-on",
-   "title": "Four years on",
-   "credit": "NASA/JPL"
+   "name": "goldenhour",
+   "title": "Golden hour",
+   "darken": 0.14
   },
   {
-   "name": "shadow",
-   "title": "The day Earth smiled",
-   "credit": "NASA/JPL-Caltech"
-  },
-  {
-   "name": "equinox",
-   "title": "Rite of spring",
-   "credit": "NASA/JPL"
+   "name": "banded",
+   "title": "Cloud bands",
+   "darken": 0.16
   }
  ],
  "europa": [
   {
-   "name": "ice",
-   "title": "Europa's surface",
-   "credit": "NASA/JPL-Caltech"
+   "name": "fracture",
+   "title": "Fracture",
+   "darken": 0.1
   },
   {
-   "name": "heart",
-   "title": "Pluto",
-   "credit": "NASA"
+   "name": "drift",
+   "title": "Drift",
+   "darken": 0.12
+  },
+  {
+   "name": "beneath",
+   "title": "Beneath",
+   "darken": 0.12
   }
  ],
  "voyager": [
   {
-   "name": "pale-dot",
-   "title": "Pale blue dot",
-   "credit": "NASA/JPL-Caltech"
+   "name": "trajectory",
+   "title": "Trajectory",
+   "darken": 0.08
   },
   {
-   "name": "neptune",
-   "title": "Neptune",
-   "credit": "NASA/JPL"
+   "name": "bluegiant",
+   "title": "Blue giant",
+   "darken": 0.1
   },
   {
-   "name": "marble",
-   "title": "Jupiter",
-   "credit": "NASA/JPL-Caltech"
-  }
- ],
- "launchpad": [
-  {
-   "name": "home",
-   "title": "Earth and Moon",
-   "credit": "NASA/JPL"
+   "name": "groove",
+   "title": "Groove",
+   "darken": 0.12
   }
  ],
  "cygnus": [
   {
-   "name": "feast",
-   "title": "Black hole, artist's concept",
-   "credit": "NASA/JPL-Caltech"
+   "name": "photonring",
+   "title": "Photon ring"
   },
   {
-   "name": "winds",
-   "title": "Black hole winds, artist's concept",
-   "credit": "NASA/JPL-Caltech"
+   "name": "accretion",
+   "title": "Accretion"
   },
   {
-   "name": "jet",
-   "title": "Black hole jet, artist's concept",
-   "credit": "NASA/JPL-Caltech"
-  },
-  {
-   "name": "centre",
-   "title": "Centre of the Milky Way",
-   "credit": "NASA/JPL-Caltech"
+   "name": "bentlight",
+   "title": "Bent light"
   }
  ],
  "olympus": [
   {
-   "name": "mons",
-   "title": "Olympus Mons",
-   "credit": "NASA/JPL/USGS"
+   "name": "strata",
+   "title": "Strata",
+   "darken": 0.14
   },
   {
-   "name": "blue-sunset",
-   "title": "Sunset in Gale Crater",
-   "credit": "NASA/JPL-Caltech/MSSS/Texas A&M Univ."
+   "name": "dunesea",
+   "title": "Dune sea",
+   "darken": 0.14
   },
   {
-   "name": "ripples",
-   "title": "Dune and ripples",
-   "credit": "NASA/JPL-Caltech/University of Arizona"
-  },
-  {
-   "name": "hellas",
-   "title": "Dunes in Hellas",
-   "credit": "NASA/JPL-Caltech/University of Arizona"
+   "name": "bluedusk",
+   "title": "Blue dusk",
+   "darken": 0.12
   }
  ],
- "cupola": [
+ "lyra": [
   {
-   "name": "home",
-   "title": "Earth and Moon",
-   "credit": "NASA/JPL"
+   "name": "veil",
+   "title": "Veil"
+  },
+  {
+   "name": "smoke",
+   "title": "Rose silk"
+  },
+  {
+   "name": "bloom",
+   "title": "Bloom",
+   "darken": 0.28
   }
  ]
 }

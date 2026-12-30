@@ -6,13 +6,15 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 
-/** A photo that comes with Cosmic. */
+/** A picture that comes with Cosmic, composed for a phone: calm behind the clock and quiet behind the icons. */
 @Serializable
 data class ThemePhoto(
     val name: String,
     val title: String = "",
-    /** Who took it, which has to be said somewhere in the app. */
+    /** Whose it is, if that has to be said. */
     val credit: String = "",
+    /** How strongly to cover it so that text can be read. Null measures the picture. */
+    val darken: Float? = null,
 ) {
     val file: String get() = "$PHOTO_FOLDER/$name.webp"
 }
