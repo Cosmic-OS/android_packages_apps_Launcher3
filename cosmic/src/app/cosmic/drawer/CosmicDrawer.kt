@@ -252,8 +252,12 @@ class CosmicDrawer private constructor(
     }
 
     private fun fillRow(apps: List<AppInfo>) {
-        // The launcher makes the drawer before its home screen. By the time it has apps, there is one.
         if (apps.isEmpty()) return row.show(emptyList())
+        // The launcher makes the drawer before its home screen, and when it starts anew it has its apps by then.
+        if (launcher.rootView == null) {
+            appsView!!.post { refresh() }
+            return
+        }
         val count = launcher.deviceProfile.allAppsProfile.numShownAllAppsColumns
         row.show(
             when (rowOf(launcher)) {
