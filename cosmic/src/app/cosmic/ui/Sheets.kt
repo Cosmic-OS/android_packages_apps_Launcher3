@@ -1,9 +1,9 @@
 package app.cosmic.ui
 
-import androidx.compose.ui.platform.LocalContext
+import app.cosmic.home.CosmicHome
+import app.cosmic.core.LocalSkin
+import app.cosmic.core.LocalCosmic
 import android.view.WindowInsetsController
-import android.content.ContextWrapper
-import android.app.Activity
 import kotlin.math.roundToInt
 import app.cosmic.glass.glass
 import app.cosmic.glass.GlassKind
@@ -222,12 +222,13 @@ private fun SheetWindow(
         // The window's own dimming can't be animated with the card.
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         // This window's bars are its own. Without a scrim what is behind them is still the home screen.
-        val home = generateSequence(LocalContext.current) { (it as? ContextWrapper)?.baseContext }.firstNotNullOfOrNull { it as? Activity }?.window
+        val launcher = LocalCosmic.current.launcher
+        // Asked again for every theme that is tried on.
+        val bright = LocalSkin.current.let { CosmicHome.isBright(launcher) }
         SideEffect {
             window?.setDimAmount(0f)
             val bars = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-            val behind = home?.insetsController?.systemBarsAppearance ?: 0
-            window?.insetsController?.setSystemBarsAppearance(if (scrim < 0.3f) behind and bars else 0, bars)
+            window?.insetsController?.setSystemBarsAppearance(if (scrim < 0.3f && bright) bars else 0, bars)
         }
         Box(
             Modifier
