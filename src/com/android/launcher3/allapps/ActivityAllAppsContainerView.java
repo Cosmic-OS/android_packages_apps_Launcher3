@@ -1187,10 +1187,25 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
             int above = cosmicOffset(v);
             pin(v, true, showTabs ? above + pill : above == 0 ? start : above, end);
         }
-        pin(getAppsRecyclerViewContainer(), true, cosmicOffset(mHeader) + pill, end);
+        View list = getAppsRecyclerViewContainer();
+        pin(list, true, cosmicOffset(mHeader) + pill, end);
+        if (!showTabs) {
+            // This view lets its children draw outside of themselves. Apps would show below the bar.
+            list.setOutlineProvider(ViewOutlineProvider.BOUNDS);
+            list.setClipToOutline(true);
+        }
         pin(mHeader, true, cosmicOffset(mHeader), 0);
         pin(mSearchRecyclerView, true, cosmicOffset(mSearchRecyclerView), 0);
         if (mSearchContainer instanceof Insettable field) field.setInsets(mInsets);
+        if (mWorkManager.getWorkUtilityView() != null) {
+            mWorkManager.getWorkUtilityView().setInsets(mInsets);
+        }
+    }
+
+    /** Cosmic: how much is at the bottom of the drawer, above the navigation bar. */
+    int getCosmicBottom() {
+        if (mCosmic == null || mCosmic.getOnTop() || !isAllAppsFloatingSearchBarEnabled()) return 0;
+        return getFloatingSearchBarBottomOffset() + mCosmic.getBarHeight();
     }
 
     private static void pin(View v, boolean top, int topMargin, int bottomMargin) {

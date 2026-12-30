@@ -203,8 +203,13 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
                     && dp.getDeviceProperties().getTaskbarConfiguration().isTaskbarPresent()) {
                 bottomMargin += dp.getTaskbarProfile().getHeight();
             }
+            // Cosmic: the search field and the categories may be there.
+            if (mActivityContext.getAppsView() != null) {
+                bottomMargin += mActivityContext.getAppsView().getCosmicBottom();
+            }
 
             lp.bottomMargin = bottomMargin;
+            setLayoutParams(lp);
         }
     }
 
