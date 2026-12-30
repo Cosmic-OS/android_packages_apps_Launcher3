@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.android.launcher3.Flags.enableBlurForComposeMenus
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfoWithIcon
 import com.android.launcher3.popup.ui.PopupMenuItemDimens.popupMenuItemHeight
@@ -188,7 +189,8 @@ private fun ComposePopupContent(
                         if (targetState.compactSystemShortcuts.isEmpty()) {
                             targetState.standardSystemShortcuts.size * popupMenuItemHeight.toPx()
                         } else {
-                            ((targetState.standardSystemShortcuts.size + 1) *
+                            ((targetState.standardSystemShortcuts.size +
+                                compactRowsOf(targetState.compactSystemShortcuts).size) *
                                 popupMenuItemHeight.toPx()) +
                                 ComposePopupStyles.systemShortcutsDividerHeight.toPx()
                         }
@@ -204,7 +206,9 @@ private fun ComposePopupContent(
                 } else { // MainSegmentsStyle.LIST
                     var systemShortcutsHeight = 0f
                     if (targetState.compactSystemShortcuts.isNotEmpty()) {
-                        systemShortcutsHeight += popupMenuItemHeight.toPx()
+                        systemShortcutsHeight +=
+                            compactRowsOf(targetState.compactSystemShortcuts).size *
+                                popupMenuItemHeight.toPx()
                     }
                     if (
                         targetState.compactSystemShortcuts.isNotEmpty() &&
@@ -315,8 +319,11 @@ fun ExpandableContainer(
             cornerRadiusInPx,
         )
     }
+    // Cosmic: glass of the theme
+    val pane = IconMenu.pane()
     val crossWindowBlurModifier =
-        if (blurBackgroundHelper.isBlurEnabled())
+        if (pane != null) null
+        else if (blurBackgroundHelper.isBlurEnabled())
             Modifier.drawBehind {
                 drawIntoCanvas { canvas ->
                     blurBackgroundHelper.drawBlurForContextualMenu(
@@ -335,6 +342,7 @@ fun ExpandableContainer(
     Box(
         modifier =
             modifier
+                .then(pane ?: Modifier)
                 .clip(RoundedCornerShape(ComposePopupStyles.popupCornerRadius))
                 .onGloballyPositioned { coordinates ->
                     val position = coordinates.positionInWindow()
@@ -349,7 +357,9 @@ fun ExpandableContainer(
                 }
                 .then(crossWindowBlurModifier ?: Modifier)
                 .background(
-                    if (blurBackgroundHelper.isBlurEnabled() && enableBlurForComposeMenus()) {
+                    if (pane != null) {
+                        Color.Transparent
+                    } else if (blurBackgroundHelper.isBlurEnabled() && enableBlurForComposeMenus()) {
                         Color(
                             BlurBackgroundHelper.Companion.getBlurPanelColorWithSE0(context, true)
                         )
@@ -520,22 +530,25 @@ private fun SystemShortcutsSection(
     standardShortcuts: List<PopupItem>,
     onClick: (PopupClickEvent) -> Unit,
 ) {
-    val totalRows = (if (compactShortcuts.isNotEmpty()) 1 else 0) + standardShortcuts.size
+    val compactRows = compactRowsOf(compactShortcuts)
+    val totalRows = compactRows.size + standardShortcuts.size
     Column(
         modifier =
             Modifier.testTag(SYSTEM_SHORTCUTS_CONTAINER).semantics {
                 collectionInfo = CollectionInfo(rowCount = totalRows, columnCount = 1)
             }
     ) {
-        if (compactShortcuts.isNotEmpty()) {
+        compactRows.forEachIndexed { row, shortcuts ->
             Row(
                 modifier =
                     Modifier.size(popupMenuItemWidth, popupMenuItemHeight)
                         .padding(vertical = 0.dp, horizontal = popupMenuItemHorizontalPadding),
-                horizontalArrangement = Arrangement.SpaceBetween,
+                horizontalArrangement =
+                    if (shortcuts.size == compactRows[0].size) Arrangement.SpaceBetween
+                    else Arrangement.Start,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                compactShortcuts.forEachIndexed { index, shortcut ->
+                shortcuts.forEachIndexed { index, shortcut ->
                     SystemShortcutMenuItem(
                         shortcut = shortcut,
                         onClick = onClick,
@@ -544,7 +557,7 @@ private fun SystemShortcutsSection(
                             Modifier.semantics {
                                 collectionItemInfo =
                                     CollectionItemInfo(
-                                        rowIndex = 0,
+                                        rowIndex = row,
                                         rowSpan = 1,
                                         columnIndex = index,
                                         columnSpan = 1,
@@ -570,14 +583,15 @@ private fun SystemShortcutsSection(
                                 ComposePopupStyles.systemShortcutsDividerWidth,
                                 ComposePopupStyles.systemShortcutsDividerHeight,
                             )
-                            .background(colorResource(R.color.materialColorOutlineVariant))
+                            .background(IconMenu.color(R.color.materialColorOutlineVariant))
                 )
             }
         }
 
         if (standardShortcuts.isNotEmpty()) {
             standardShortcuts.forEachIndexed { index, shortcut ->
-                val rowIndex = (if (compactShortcuts.isNotEmpty()) 1 else 0) + index
+                if (index > 0) IconMenu.Hair()
+                val rowIndex = compactRows.size + index
                 SystemShortcutMenuItem(
                     shortcut = shortcut,
                     onClick = onClick,
@@ -622,6 +636,7 @@ private fun DeepShortcutsContent(
             }
     ) {
         deepShortcuts.forEachIndexed { index, shortcut ->
+            if (index > 0) IconMenu.Hair()
             DeepShortcutMenuItem(
                 shortcut = shortcut,
                 onClick = onClick,
@@ -641,6 +656,9 @@ private fun DeepShortcutsContent(
         }
     }
 }
+
+// Cosmic: as many icons as have room beside each other
+private fun compactRowsOf(shortcuts: List<PopupItem>) = shortcuts.chunked(4)
 
 object ComposePopupStyles {
     val popupCornerRadius = 24.dp

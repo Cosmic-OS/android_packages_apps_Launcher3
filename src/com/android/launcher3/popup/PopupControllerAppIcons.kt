@@ -21,6 +21,7 @@ import android.view.View
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.Flags
 import com.android.launcher3.Launcher
+import com.android.launcher3.R
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.popup.ui.PopupItem
 import com.android.launcher3.util.PackageUserKey
@@ -41,6 +42,8 @@ class PopupControllerForAppIcon : PopupController {
         val item = icon.tag as ItemInfo
         try {
             Trace.beginSection("showPopupMenu")
+            // Cosmic: in lists to pick from, holding an app only lets it be carried away.
+            if (icon.getTag(R.id.cosmic_no_menu) != null) return null
             if (PopupContainer.getOpen(activityContext) != null) {
                 // There is already an items container open, so don't open this one.
                 icon.clearFocus()

@@ -26,6 +26,7 @@ import android.view.ViewGroup
 import androidx.annotation.CallSuper
 import androidx.annotation.VisibleForTesting
 import androidx.compose.ui.platform.ComposeView
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.AbstractFloatingView
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget.DragObject
@@ -191,7 +192,8 @@ open class PopupContainer<T : ActivityContext>(
                 // inside the Compose layout semantics tree.
                 importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
 
-                setContent {
+                // Cosmic: in the look of the theme
+                IconMenu.fill(this) {
                     ComposePopup(
                         viewModel = viewModel,
                         onClickListener = { clickedItem ->
@@ -304,6 +306,9 @@ open class PopupContainer<T : ActivityContext>(
             outPos.top +
                 if (iconHeight != null && iconHeight > 0) iconHeight else originalView.height
     }
+
+    // Cosmic: a pane of glass has no arrow
+    override fun shouldAddArrow(): Boolean = !IconMenu.isThemed(context)
 
     override fun isOfType(type: Int): Boolean {
         return (type and AbstractFloatingView.TYPE_ACTION_POPUP) != 0

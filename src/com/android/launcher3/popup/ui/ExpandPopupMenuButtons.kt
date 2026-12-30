@@ -39,7 +39,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -49,6 +48,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.R
 import com.android.launcher3.popup.ui.ComposePopupStyles.popupCornerRadius
 import com.android.launcher3.popup.ui.ExpandPopupMenuButtonDimens.expandPopupMenuItemHorizontalPadding
@@ -85,10 +85,10 @@ fun ExpandPopupMenuButton(text: String, contentDescription: String, onClick: () 
         shape = RoundedCornerShape(popupCornerRadius),
         color =
             if (!isHovered) Color.Transparent
-            else colorResource(R.color.materialColorSurfaceContainer),
+            else IconMenu.color(R.color.materialColorSurfaceContainer),
         border =
             if (isFocused) {
-                BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))
+                BorderStroke(3.dp, IconMenu.color(R.color.materialColorSecondary))
             } else {
                 null
             },
@@ -104,8 +104,8 @@ fun ExpandPopupMenuButton(text: String, contentDescription: String, onClick: () 
         ) {
             Text(
                 text = text,
-                color = colorResource(R.color.materialColorOnSurface),
-                style = ExpandButtonStyles.expandButtonTextStyle,
+                color = IconMenu.color(R.color.materialColorOnSurface),
+                style = IconMenu.text(ExpandButtonStyles.expandButtonTextStyle),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -114,13 +114,13 @@ fun ExpandPopupMenuButton(text: String, contentDescription: String, onClick: () 
                 modifier =
                     Modifier.size(40.dp, 32.dp)
                         .clip(CircleShape)
-                        .background(colorResource(R.color.materialColorTertiary)),
+                        .background(IconMenu.color(R.color.materialColorTertiary)),
                 contentAlignment = Alignment.Center,
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.ic_expand_arrows),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(colorResource(R.color.materialColorOnTertiary)),
+                    colorFilter = ColorFilter.tint(IconMenu.color(R.color.materialColorOnTertiary)),
                     modifier = Modifier.size(expandPopupMenuItemImageSize),
                 )
             }

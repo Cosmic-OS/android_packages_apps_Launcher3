@@ -58,7 +58,6 @@ import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -69,6 +68,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.R
 import com.android.launcher3.composelib.components.detectDragGesturesByPointerType
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -173,10 +173,10 @@ fun PopupMenuItem(
         shape = RoundedCornerShape(ComposePopupStyles.popupCornerRadius),
         color =
             if (!isRowHovered) Color.Transparent
-            else colorResource(R.color.materialColorSurfaceVariant),
+            else IconMenu.color(R.color.materialColorSurfaceVariant),
         border =
             if (isRowFocused) {
-                BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))
+                BorderStroke(3.dp, IconMenu.color(R.color.materialColorSecondary))
             } else {
                 null
             },
@@ -211,8 +211,8 @@ fun PopupMenuItem(
                     Spacer(modifier = Modifier.width(popupMenuItemIconSpacerWidth))
                     Text(
                         text = title,
-                        color = colorResource(R.color.materialColorOnSurface),
-                        style = PopupMenuStyles.popupMenuItemTextStyle,
+                        color = IconMenu.color(R.color.materialColorOnSurface),
+                        style = IconMenu.text(PopupMenuStyles.popupMenuItemTextStyle),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -264,13 +264,13 @@ fun SystemShortcutMenuItem(
                     .then(modifier),
             shape = CircleShape,
             color =
-                colorResource(
+                IconMenu.color(
                     if (isHovered) R.color.materialColorSurfaceVariant
                     else R.color.materialColorSurfaceContainer
                 ),
             border =
                 if (isFocused) {
-                    BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))
+                    BorderStroke(3.dp, IconMenu.color(R.color.materialColorSecondary))
                 } else {
                     null
                 },
@@ -283,7 +283,7 @@ fun SystemShortcutMenuItem(
                 Icon(
                     painter = painter,
                     contentDescription = null,
-                    tint = colorResource(R.color.materialColorOnSurface),
+                    tint = IconMenu.drawing(R.color.materialColorOnSurface),
                     modifier = Modifier.size(dimensionResource(R.dimen.system_shortcut_icon_size)),
                 )
             }
@@ -294,7 +294,7 @@ fun SystemShortcutMenuItem(
             Icon(
                 painter = painter,
                 contentDescription = null,
-                tint = colorResource(R.color.materialColorOnSurface),
+                tint = IconMenu.drawing(R.color.materialColorOnSurface),
                 modifier = Modifier.size(dimensionResource(R.dimen.system_shortcut_icon_size)),
             )
         }
@@ -388,11 +388,11 @@ fun DeepShortcutMenuItem(
                             },
                         shape = CircleShape,
                         color =
-                            if (isAddHovered) colorResource(R.color.materialColorSurfaceVariant)
+                            if (isAddHovered) IconMenu.color(R.color.materialColorSurfaceVariant)
                             else Color.Transparent,
                         border =
                             if (isAddFocused) {
-                                BorderStroke(3.dp, colorResource(R.color.materialColorSecondary))
+                                BorderStroke(3.dp, IconMenu.color(R.color.materialColorSecondary))
                             } else {
                                 null
                             },
@@ -401,7 +401,7 @@ fun DeepShortcutMenuItem(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 painter = painterResource(id = R.drawable.ic_add_circle_filled),
-                                tint = colorResource(R.color.materialColorSecondary),
+                                tint = IconMenu.drawing(R.color.materialColorSecondary),
                                 contentDescription = null,
                             )
                         }
