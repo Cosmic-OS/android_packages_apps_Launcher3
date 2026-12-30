@@ -171,6 +171,7 @@ android_library {
     ],
     static_libs: [
         "kotlinx_serialization_json", // Cosmic: themes
+        "//frameworks/libs/systemui:cosmiclib", // Cosmic: themes
         "dynamiccolors",
         "LauncherPluginLib",
         "launcher_log_protos_lite",

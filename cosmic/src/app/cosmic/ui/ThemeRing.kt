@@ -1,5 +1,6 @@
 package app.cosmic.ui
 
+import app.cosmic.sky.smooth
 import app.cosmic.sky.stars
 import app.cosmic.sky.minuteLight
 import app.cosmic.sky.globe
@@ -68,12 +69,6 @@ import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.math.sin
-
-/** From 0 to 1 with soft ends, as [x] goes from [from] to [to]. */
-fun smooth(from: Float, to: Float, x: Float): Float {
-    val t = ((x - from) / (to - from)).coerceIn(0f, 1f)
-    return t * t * (3 - 2 * t)
-}
 
 /** All themes as worlds on one ring. Turn it, then travel to the one in front. */
 object ThemeRing {

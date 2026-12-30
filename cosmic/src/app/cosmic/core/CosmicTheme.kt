@@ -8,7 +8,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import app.cosmic.data.WeatherReport
-import app.cosmic.sky.Light
 import app.cosmic.sky.SkyLayer
 import app.cosmic.theme.CassiniTheme
 import app.cosmic.theme.CygnusTheme
@@ -155,23 +154,3 @@ class Stage(
     /** The name of the switch that leaves the centrepiece in front, if the theme has one. */
     @StringRes val keep: Int? = null,
 )
-
-/** A world seen from afar. The colours are its main one, a second for its bands or land, and its brightest. */
-class Globe(
-    val kind: Kind,
-    val main: Color,
-    val second: Color,
-    val bright: Color,
-    val glow: Color = Color.Transparent,
-    val ring: Ring? = null,
-    /** How it leans to one side, in radians, and how far you look down on it: 0 is level, 1 from above. */
-    val tilt: Float = 0f,
-    val open: Float = 0.3f,
-    /** Null is from the upper left. */
-    val light: Light? = null,
-) {
-    enum class Kind { BANDS, ICE, ECLIPSE, NEBULA, EARTH, ROCK, HOLE }
-
-    /** From [inner] to [outer] times the globe's radius. */
-    class Ring(val inner: Float, val outer: Float, val color: Color)
-}

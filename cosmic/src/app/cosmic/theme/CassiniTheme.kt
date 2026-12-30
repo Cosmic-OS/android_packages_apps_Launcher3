@@ -101,7 +101,7 @@ import app.cosmic.ui.rememberNow
 import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
-import app.cosmic.ui.smooth
+import app.cosmic.sky.smooth
 import app.cosmic.ui.turns
 import com.android.launcher3.R
 import java.time.Instant

@@ -14,7 +14,7 @@ import java.util.function.BooleanSupplier
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import app.cosmic.ui.turnAround
-import app.cosmic.ui.smooth
+import app.cosmic.sky.smooth
 import app.cosmic.ui.click
 import app.cosmic.motion.floorMod
 import app.cosmic.motion.TurnSpeed
