@@ -3,7 +3,7 @@ package app.cosmic.theme
 import app.cosmic.ui.greeting
 import app.cosmic.core.IconPlate
 import app.cosmic.sky.stars
-import app.cosmic.sky.nebula
+import app.cosmic.sky.ringNebula
 import app.cosmic.sky.SkyLayer
 import app.cosmic.core.Stage
 import androidx.compose.ui.geometry.Offset
@@ -103,8 +103,8 @@ object LyraTheme : CosmicTheme {
         IconPlate(palette.ember.copy(alpha = 0.5f), palette.glow.copy(alpha = 0.35f), corner = 0.32f, line = palette.ink.copy(alpha = 0.25f))
 
     override val sky = listOf(
-        SkyLayer(detail = 0.34f) { motion, skin ->
-            nebula(
+        SkyLayer(detail = 0.46f) { motion, skin ->
+            ringNebula(
                 skin.palette.base, skin.palette.ember, skin.palette.glow, rgb(0x4A2D63),
                 Offset(size.width * (0.5f - motion.page * 0.1f), size.height * (0.5f + 0.085f * motion.zoom)),
                 size.width * 0.4f * motion.zoom, motion.time,
