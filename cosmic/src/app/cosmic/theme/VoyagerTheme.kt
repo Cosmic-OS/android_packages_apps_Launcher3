@@ -1,14 +1,6 @@
 package app.cosmic.theme
 
-import app.cosmic.ui.nameOrNull
-import androidx.compose.ui.graphics.RectangleShape
-import app.cosmic.sky.canvas
-import app.cosmic.ui.clockTime
-import android.graphics.ComposeShader
-import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.Shader
 import android.text.format.DateFormat
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -33,20 +25,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.ShaderBrush
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.PathParser
@@ -78,23 +68,27 @@ import app.cosmic.motion.Act
 import app.cosmic.motion.Ring
 import app.cosmic.motion.SkyMotion
 import app.cosmic.motion.floorMod
+import app.cosmic.sky.Scenery
 import app.cosmic.sky.SkyLayer
 import app.cosmic.sky.daylight
-import app.cosmic.sky.stars
+import app.cosmic.sky.place
+import app.cosmic.sky.sprite
 import app.cosmic.sky.twilight
 import app.cosmic.sky.unit
 import app.cosmic.sky.wash
 import app.cosmic.ui.ForecastCard
 import app.cosmic.ui.ForecastStyle
 import app.cosmic.ui.Label
+import app.cosmic.ui.Numerals
 import app.cosmic.ui.OnScreen
 import app.cosmic.ui.at
 import app.cosmic.ui.click
+import app.cosmic.ui.clockTime
 import app.cosmic.ui.degrees
 import app.cosmic.ui.dial
 import app.cosmic.ui.glowAt
+import app.cosmic.ui.nameOrNull
 import app.cosmic.ui.rememberNow
-import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
 import app.cosmic.ui.steps
@@ -109,7 +103,6 @@ import java.time.format.TextStyle as NameStyle
 import java.util.Locale
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
@@ -145,22 +138,23 @@ object VoyagerTheme : CosmicTheme {
     internal fun act(motion: SkyMotion) = motion.act(Record::class.java) { Record(LocalTime.now().hour) }
 
     override val sky = listOf(
-        SkyLayer(detail = 0.6f) { motion, _ ->
-            motion.frame
-            val hour = floorMod(act(motion).ring.x, 24f)
-            val day = daylight(hour)
-            val dusk = twilight(hour) * 0.75f
-            wash(
-                lerp(lerp(rgb(0x0B151F), rgb(0x24444F), day), rgb(0x2C2743), dusk),
-                lerp(lerp(rgb(0x26314C), rgb(0x5D6B8A), day), rgb(0x7D5560), dusk),
-            )
-            beams(motion)
-        },
         SkyLayer { motion, _ ->
-            stars(0.5f, motion.zoom, motion.page)
+            motion.frame
+            wash(rgb(0x070A12), rgb(0x070A12))
+            place(Scenery.of("voyager/back"), motion, dusk = 0.3f, filter = light(floorMod(act(motion).ring.x, 24f)))
             paleDot(motion)
         },
     )
+    /** The same sky by the light of another hour: clear and blue by day, warm at dusk, and as it is at night. */
+    private fun light(hour: Float): ColorFilter {
+        val day = daylight(hour) * 0.34f
+        val dusk = twilight(hour) * 0.30f
+        return ColorFilter.lighting(
+            Color(1 - 0.25f * day, 1f, 1f),
+            Color(0.16f * day + 0.42f * dusk, 0.34f * day + 0.17f * dusk, 0.50f * day + 0.16f * dusk),
+        )
+    }
+
     override val stage = Stage(
         R.string.cosmic_voyager_covers, listOf(R.string.cosmic_voyager_goes_beams, R.string.cosmic_voyager_goes_hours), R.string.cosmic_voyager_stays,
     )
@@ -173,7 +167,7 @@ object VoyagerTheme : CosmicTheme {
     @Composable
     override fun Clock() = Box(Modifier.fillMaxSize(), Alignment.Center) {
         Column(Modifier.shrinkToFit()) {
-            Time(64f)
+            Numerals(190f)
             Date(TextAlign.Start, Modifier.padding(top = 8.dp))
         }
     }
@@ -184,30 +178,6 @@ object VoyagerTheme : CosmicTheme {
     @Composable
     override fun Heading(text: String, modifier: Modifier) = Label(text, 13.sp, LocalSkin.current.palette.muted, modifier, tracking = (-0.02).em)
 }
-
-/** Sunlight falling through the instrument: a few soft bands, brighter towards the bottom. */
-private fun DrawScope.beams(motion: SkyMotion) {
-    val sway = sin(motion.time * 0.12f) * 0.012f
-    fun ray(x: Float, at: Float, wide: Float) = ((x - at) / wide).let { exp(-it * it) }
-    val from = -0.75f
-    val to = 0.75f
-    val colors = IntArray(BANDS) { i ->
-        val x = from + (to - from) * i / (BANDS - 1)
-        val light = ray(x, 0.09f + sway, 0.035f) * 0.42f + ray(x, 0.13f, 0.16f) * 0.2f + ray(x, -0.2f - sway, 0.09f) * 0.16f + ray(x, 0.38f, 0.05f) * 0.14f
-        Color(0.52f * light, 0.56f * light, 0.66f * light).toArgb()
-    }
-    // Across the bands, in pixels: how fast the place on them changes to the right and downwards.
-    val across = Offset(1 / (size.width * motion.zoom), 0.24f / size.height)
-    val slope = across / across.getDistanceSquared()
-    val middle = Offset(size.width / 2, size.height / 2)
-    val start = middle + slope * (from + motion.page * 0.06f)
-    val end = middle + slope * (to + motion.page * 0.06f)
-    val bands = LinearGradient(start.x, start.y, end.x, end.y, colors, null, Shader.TileMode.CLAMP)
-    val fall = LinearGradient(0f, 0f, 0f, size.height, Color(0.35f, 0.35f, 0.35f).toArgb(), Color.White.toArgb(), Shader.TileMode.CLAMP)
-    drawRect(ShaderBrush(ComposeShader(bands, fall, PorterDuff.Mode.MULTIPLY)), canvas.topLeft, canvas.size, blendMode = BlendMode.Plus)
-}
-
-private const val BANDS = 90
 
 /** Earth, from four billion miles away. */
 private fun DrawScope.paleDot(motion: SkyMotion) {
@@ -254,7 +224,7 @@ private fun BoxScope.RecordPage() {
     val events = days?.filter { !it.allDay && it.start.toLocalDate() == now.toLocalDate() }.orEmpty()
 
     Row(Modifier.at(26f, 66f, 338f), Arrangement.SpaceBetween, Alignment.Bottom) {
-        Time(74f)
+        Numerals(176f * minOf(LocalSkin.current.clockScale, 1.08f))
         Date(TextAlign.End, Modifier)
     }
     Probe(act, sky)
@@ -309,16 +279,6 @@ private fun reading(hour: Int, now: LocalDateTime, events: List<Event>): Pair<St
 }
 
 @Composable
-private fun Time(size: Float) {
-    val skin = LocalSkin.current
-    val now by rememberNow()
-    Label(
-        now.format(rememberTimeFormat(padHour = false)), size.sp * minOf(skin.clockScale, 1.1f), skin.palette.ink, font = skin.display.family,
-        tracking = (-0.09).em, lineHeight = 0.86.em, snug = true,
-    )
-}
-
-@Composable
 private fun Date(align: TextAlign, modifier: Modifier) {
     val now by rememberNow()
     val locale = Locale.getDefault()
@@ -326,11 +286,6 @@ private fun Date(align: TextAlign, modifier: Modifier) {
     Label(text, 13.5.sp, LocalSkin.current.palette.ink, modifier, tracking = (-0.02).em, maxLines = 2, align = align)
 }
 
-private val craft by lazy {
-    PathParser().parsePathString(
-        "M-26-6a27 27 0 0 0 52 0zM-26-6h52M0-6v-15M-12-6L0-21 12-6M-7 15h14l4 8h-22zM10 19l54 17M34 26l4-7M64 36l9-3M-10 19l-40 22M-34 31l-5-8M-26 27l-5-8M0 23v34",
-    ).toPath()
-}
 private val way by lazy { PathParser().parsePathString("M238 60C190 30 120 60 96 132").toPath() }
 
 /** The probe, with the way it came from Earth. It leans as the record turns. */
@@ -356,16 +311,13 @@ private fun Probe(act: Record, sky: SkyMotion) {
             drawPath(way, palette.ink, alpha = 0.6f, style = Stroke(1.3f, cap = StrokeCap.Round, pathEffect = PathEffect.dashPathEffect(floatArrayOf(2f, 7f))))
             withTransform({
                 translate(96 + sin(sky.time * 0.4f) * 3, 132 + cos(sky.time * 0.33f) * 3)
-                rotate(-24 + (act.ring.x - act.home) * 2 + sin(sky.time * 0.2f) * 3, Offset.Zero)
-            }) { drawPath(craft, palette.ink, style = Stroke(1.3f, cap = StrokeCap.Round, join = StrokeJoin.Round)) }
+                rotate(-4 + (act.ring.x - act.home) * 2 + sin(sky.time * 0.2f) * 3, Offset.Zero)
+            }) { sprite(Scenery.of("voyager/probe"), Offset.Zero, 178f, anchor = Offset(0.26f, 0.46f)) }
         }
         pen.textSize = 12.sp.toPx()
         drawIntoCanvas { it.nativeCanvas.drawText(earth, 250 * unit, top + 64 * unit, pen) }
     }
 }
-
-private val gold = listOf(0xE9C77C, 0xB98B41, 0xF6E2AD, 0xC49A4E, 0xECD08C, 0xAB7D38, 0xF3DCA2, 0xC0944A, 0xE9C77C).map { rgb(it.toLong()) }
-private val shine = listOf(0f, 0.12f, 0.24f, 0.38f, 0.52f, 0.66f, 0.78f, 0.9f, 1f)
 
 /** The golden record. Its shine stays where the light is, and what is cut into it turns. */
 @Composable
@@ -380,7 +332,7 @@ private fun Disc(act: Record, sky: SkyMotion, events: List<Event>) {
     }
     val engraved = nameOrNull()?.let { stringResource(R.string.cosmic_record_for, it) }
     Canvas(Modifier.fillMaxSize()) {
-        rotate(-70f) { drawCircle(Brush.sweepGradient(*shine.zip(gold).toTypedArray(), center = center)) }
+        sprite(Scenery.of("voyager/record"), center, size.width)
     }
     Canvas(
         Modifier.fillMaxSize().graphicsLayer {
@@ -395,20 +347,18 @@ private fun Disc(act: Record, sky: SkyMotion, events: List<Event>) {
         pen.textSize = 9.5f * u
         for (hour in 0 until 24) {
             rotate(hour * 15f) {
-                drawLine(cut, Offset(4 * u, 150 * u), Offset((if (hour % 6 == 0) 15 else 10) * u, 150 * u), line)
-                if (hour % 2 == 0) drawIntoCanvas { it.nativeCanvas.drawText("%02d".format(hour), 26 * u, 153.5f * u, pen) }
+                if (hour % 2 == 0) drawIntoCanvas { it.nativeCanvas.drawText("%02d".format(hour), 14 * u, 153.5f * u, pen) }
+                else drawLine(cut, Offset(9 * u, 150 * u), Offset(19 * u, 150 * u), line)
             }
         }
-        for (radius in intArrayOf(104, 96, 88, 81, 74, 67, 60)) drawCircle(cut, radius * u, alpha = 0.42f, style = Stroke(line))
         events.forEach {
             val a = (it.start.hour + it.start.minute / 60f) / 24 * 2 * PI.toFloat()
             drawCircle(Color(0xFF7A1F12), 3.6f * u, Offset((150 - cos(a) * 110) * u, (150 - sin(a) * 110) * u))
         }
-        drawCircle(Color(0xFF1D2733), 42 * u)
         if (engraved != null) {
             // As the real one has it, by hand round the middle. Often enough that one is always in sight.
-            val round = android.graphics.Path().apply { addCircle(center.x, center.y, 48 * u, android.graphics.Path.Direction.CW) }
-            val length = 2 * PI.toFloat() * 48 * u
+            val round = android.graphics.Path().apply { addCircle(center.x, center.y, 52 * u, android.graphics.Path.Direction.CW) }
+            val length = 2 * PI.toFloat() * 52 * u
             val hand = Paint(pen).apply {
                 textAlign = Paint.Align.LEFT
                 textSize = 8.5f * u

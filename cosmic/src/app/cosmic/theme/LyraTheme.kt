@@ -1,12 +1,5 @@
 package app.cosmic.theme
 
-import app.cosmic.ui.greeting
-import app.cosmic.core.IconPlate
-import app.cosmic.sky.stars
-import app.cosmic.sky.ringNebula
-import app.cosmic.sky.SkyLayer
-import app.cosmic.core.Stage
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -34,26 +28,34 @@ import app.cosmic.core.CosmicSheet
 import app.cosmic.core.CosmicTheme
 import app.cosmic.core.DockStyle
 import app.cosmic.core.Globe
+import app.cosmic.core.IconPlate
 import app.cosmic.core.LocalCosmic
 import app.cosmic.core.LocalSkin
 import app.cosmic.core.PageFrame
 import app.cosmic.core.Palette
 import app.cosmic.core.PartPlace
+import app.cosmic.core.Stage
 import app.cosmic.core.ThemePart
 import app.cosmic.core.rgb
 import app.cosmic.data.WeatherReport
 import app.cosmic.data.WeatherState
+import app.cosmic.lock.LockScene
+import app.cosmic.sky.Dyes
+import app.cosmic.sky.Scenery
+import app.cosmic.sky.SkyLayer
+import app.cosmic.sky.place
+import app.cosmic.sky.wash
 import app.cosmic.ui.ForecastCard
 import app.cosmic.ui.ForecastStyle
 import app.cosmic.ui.Label
+import app.cosmic.ui.Numerals
 import app.cosmic.ui.WeatherGlyph
 import app.cosmic.ui.degrees
 import app.cosmic.ui.glowAt
+import app.cosmic.ui.greeting
 import app.cosmic.ui.inside
-import app.cosmic.ui.overlapTop
 import app.cosmic.ui.pressable
 import app.cosmic.ui.rememberNow
-import app.cosmic.ui.rememberTimeFormat
 import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
 import app.cosmic.world.Tint
@@ -78,7 +80,7 @@ object LyraTheme : CosmicTheme {
     override val dock = DockStyle.PILLS
     override val parts = setOf(ThemePart.WEATHER, ThemePart.CALENDAR, ThemePart.TODO, ThemePart.MUSIC, ThemePart.NOTES, ThemePart.SEARCH)
     override val frame = PageFrame(16f, 62f, 374f, 642f)
-    private val clock: Area = frame.area(0f, 392f, 390f, 590f)
+    private val clock: Area = frame.area(0f, 416f, 390f, 614f)
     override val taken = listOf(clock)
     override val cardCorner = 28.dp
     override val cardLine = true
@@ -103,15 +105,22 @@ object LyraTheme : CosmicTheme {
         IconPlate(palette.ember.copy(alpha = 0.5f), palette.glow.copy(alpha = 0.35f), corner = 0.32f, line = palette.ink.copy(alpha = 0.25f))
 
     override val sky = listOf(
-        SkyLayer(detail = 0.46f) { motion, skin ->
-            ringNebula(
-                skin.palette.base, skin.palette.ember, skin.palette.glow, rgb(0x4A2D63),
-                Offset(size.width * (0.5f - motion.page * 0.1f), size.height * (0.5f + 0.085f * motion.zoom)),
-                size.width * 0.4f * motion.zoom, motion.time,
-            )
+        SkyLayer { motion, skin ->
+            wash(skin.palette.base, skin.palette.base)
+            place(Scenery.of("lyra/back", LockScene.Life.FLOW), motion, dusk = 0.42f, filter = dye(skin.palette))
         },
-        SkyLayer { motion, _ -> stars(0.75f, motion.zoom, motion.page) },
     )
+    private var dyed: Pair<Palette, ColorFilter?>? = null
+
+    /** Its other colours are those of its gas. */
+    private fun dye(palette: Palette): ColorFilter? {
+        dyed?.let { if (it.first == palette) return it.second }
+        val first = palettes.first()
+        val made = if (palette.ember == first.ember && palette.glow == first.glow) null else Dyes.swap(first.ember, palette.ember, first.glow, palette.glow)
+        dyed = palette to made
+        return made
+    }
+
     override val stage = Stage(
         R.string.cosmic_lyra_covers, listOf(R.string.cosmic_lyra_goes_ring, R.string.cosmic_lyra_goes_breath), R.string.cosmic_lyra_stays,
     )
@@ -154,13 +163,7 @@ private fun LyraClock() {
         Column(Modifier.shrinkToFit(), horizontalAlignment = Alignment.CenterHorizontally) {
             greeting(now)?.let { Label(it, 17.sp * grow, palette.muted, font = display, tracking = 0.03.em) }
             DateLine(now, grow)
-            Row(Modifier.overlapTop(14.dp * grow)) {
-                val (hour, minute) = now.format(rememberTimeFormat(padHour = false)).split(":")
-                val size = 92.sp * grow
-                Label(hour, size, palette.ink, font = display, tracking = 0.sp, features = ON_THE_LINE)
-                Label(":", size, palette.ink.copy(alpha = 0.45f), font = display, tracking = 0.sp)
-                Label(minute, size, palette.ink, font = display, tracking = 0.sp, features = ON_THE_LINE)
-            }
+            Numerals(176f * grow, Modifier.padding(top = 6.dp, bottom = 34.dp))
             val report = (weather as? WeatherState.Ready)?.report
             Row(
                 Modifier.pressable { env.sheet = CosmicSheet.WeatherPlace }.padding(6.dp),

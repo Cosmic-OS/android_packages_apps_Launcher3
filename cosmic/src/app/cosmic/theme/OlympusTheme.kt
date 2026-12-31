@@ -1,18 +1,15 @@
 package app.cosmic.theme
 
-import app.cosmic.ui.greeting
-import app.cosmic.core.WallpaperKind
-import androidx.compose.foundation.layout.RowScope
 import android.Manifest
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -23,10 +20,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp as mix
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -48,33 +49,41 @@ import app.cosmic.core.Palette
 import app.cosmic.core.PartPlace
 import app.cosmic.core.Stage
 import app.cosmic.core.ThemePart
+import app.cosmic.core.WallpaperKind
 import app.cosmic.core.rgb
 import app.cosmic.data.Event
 import app.cosmic.data.WeatherReport
 import app.cosmic.data.WeatherState
+import app.cosmic.lock.LockScene
 import app.cosmic.motion.Act
 import app.cosmic.motion.Ring
 import app.cosmic.motion.SkyMotion
 import app.cosmic.sky.Light
 import app.cosmic.sky.Orbit
+import app.cosmic.sky.Scenery
 import app.cosmic.sky.SkyLayer
+import app.cosmic.sky.canvas
 import app.cosmic.sky.daylight
-import app.cosmic.sky.dunes
 import app.cosmic.sky.globe
+import app.cosmic.sky.place
+import app.cosmic.sky.sprite
 import app.cosmic.sky.stars
+import app.cosmic.sky.unit
+import app.cosmic.sky.wash
 import app.cosmic.ui.ForecastCard
 import app.cosmic.ui.ForecastStyle
 import app.cosmic.ui.Label
+import app.cosmic.ui.Numerals
 import app.cosmic.ui.OnScreen
+import app.cosmic.ui.SceneClock
 import app.cosmic.ui.at
 import app.cosmic.ui.click
 import app.cosmic.ui.clockTime
 import app.cosmic.ui.degrees
 import app.cosmic.ui.glowAt
+import app.cosmic.ui.greeting
 import app.cosmic.ui.pressable
 import app.cosmic.ui.rememberNow
-import app.cosmic.ui.rememberTimeFormat
-import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.steps
 import app.cosmic.ui.turns
 import app.cosmic.world.Tint
@@ -97,13 +106,13 @@ object OlympusTheme : CosmicTheme {
     override val markNoteRes = R.string.cosmic_mark_olympus_note
     override val globe = Globe(Globe.Kind.ROCK, rgb(0xC0623F), rgb(0x7A3825), rgb(0xE2A883), glow = rgb(0xFFB596), tilt = 0.4f, open = 0.2f)
     override val palettes = Worlds.byId("olympus").tints.map(::look)
-    override val displayFont = CosmicFonts.BIG_SHOULDERS
+    override val displayFont = CosmicFonts.JOST
     override val bodyFont = CosmicFonts.JOST
-    override val nameWeight = FontWeight.ExtraBold
+    override val nameWeight = FontWeight.Light
     override val dock = DockStyle.STONES
     override val parts = setOf(ThemePart.WEATHER, ThemePart.CALENDAR, ThemePart.TODO, ThemePart.MUSIC, ThemePart.NOTES)
     override val frame = PageFrame(16f, 62f, 374f, 642f)
-    override val taken: List<Area> = listOf(frame.area(0f, 62f, 390f, 226f), frame.area(0f, 404f, 390f, 642f))
+    override val taken: List<Area> = listOf(frame.area(0f, 62f, 390f, 262f), frame.area(0f, 404f, 390f, 642f))
     override val turns = true
     override val cardCorner = 10.dp
     override val cardLine = false
@@ -121,23 +130,70 @@ object OlympusTheme : CosmicTheme {
 
     internal fun act(motion: SkyMotion) = motion.act(Dunes::class.java, ::Dunes)
 
-    private val lamp = Light(-0.5f, 0.5f, 0.6f)
-    private val phobos = Globe(Globe.Kind.ROCK, rgb(0xA08C80), rgb(0x6D5C54), rgb(0xC9B7AA), glow = Color.Black)
-    private val deimos = Globe(Globe.Kind.ROCK, rgb(0xBFAE9F), rgb(0x8A7A6E), rgb(0xDCCFC2), glow = Color.Black)
-    private val near = Orbit(0.85f, 0.135f, 0.045f, then = Orbit(0.84f, 0.665f, 0.042f))
-    private val far = Orbit(0.6f, 0.315f, 0.015f, then = Orbit(0.66f, 0.64f, 0.014f))
+    private val near = Orbit(0.86f, 0.115f, 0.040f, then = Orbit(0.84f, 0.665f, 0.040f))
+    private val far = Orbit(0.13f, 0.30f, 0.012f, then = Orbit(0.66f, 0.64f, 0.013f))
+
+    /** The dust in the air, which is thicker the further away something is. */
+    private val dust = rgb(0xB9794A)
 
     override val sky = listOf(
-        SkyLayer(detail = 0.75f) { motion, skin ->
-            motion.frame
-            dunes(act(motion).ring.x, daylight(motion.hour), motion.page, motion.zoom, motion.time, skin.palette.accent)
+        SkyLayer { motion, skin ->
+            wash(skin.palette.background.first(), skin.palette.background.last())
+            place(Scenery.of("mars/back", LockScene.Life.FLOW), motion, drift = 0.03f, filter = night(motion, Color.Transparent, 0f))
         },
         SkyLayer { motion, _ ->
-            stars(0.6f * (1 - daylight(motion.hour)), motion.zoom, motion.page, below = 0.45f)
-            globe(phobos, near.centre(this, motion), near.size(this, motion), spin = motion.time * 0.14f + motion.push, light = lamp)
-            globe(deimos, far.centre(this, motion), far.size(this, motion), spin = motion.time * 0.14f + motion.push, light = lamp)
+            stars(0.6f * (1 - daylight(motion.hour)), motion.zoom, motion.page, below = 0.3f)
+            val moon = Scenery.of("mars/phobos")
+            sprite(moon, near.centre(this, motion), near.size(this, motion) * 2 / 0.94f, filter = night(motion, dust, 0.18f))
+            sprite(moon, far.centre(this, motion), far.size(this, motion) * 2 / 0.94f, turn = 70f, filter = night(motion, dust, 0.3f))
+        },
+        SkyLayer { motion, _ ->
+            motion.frame
+            val dig = act(motion).ring.x
+            val middle = Offset(size.width / 2, size.height / 2)
+            fun at(x: Float, y: Float) = middle + (Offset(x, y) - middle) * motion.zoom
+            // On a wide screen the land goes on to both sides.
+            val wide = maxOf(size.width, canvas.width) * motion.zoom
+            sprite(
+                Scenery.of("mars/mesa"), at(size.width * (0.5f - motion.page * 0.05f), crest(Dunes.DAYS + 1f) * size.width + 34 * unit), wide * 1.34f,
+                filter = night(motion, dust, 0.12f), anchor = Offset(0.5f, 1f),
+            )
+            // From far away to the first day, each in front of the one after it. The land goes on where the days end.
+            for (i in Dunes.DAYS + 2 downTo 0) {
+                val j = i - dig
+                if (j < -1.4f) continue
+                val picture = Scenery.of("mars/dune${i % Dunes.DAYS}") ?: continue
+                val by = wide * lerp(1.75f, 1.28f, (j / 3).coerceIn(0f, 1f))
+                val top = at(size.width * (0.5f - motion.page * lerp(0.16f, 0.08f, (j / 3).coerceIn(0f, 1f))), crest(j) * size.width)
+                sprite(picture, top, by, filter = night(motion, dust, 0.50f * (1 - exp(-0.42f * max(j, 0f)))), anchor = Offset(0.5f, CREST / picture.image.height))
+                val foot = top.y + by * (picture.image.height - CREST) / picture.image.width
+                // On a long screen the sand goes on below the picture.
+                if (foot < canvas.bottom) {
+                    drawRect(
+                        Brush.verticalGradient(listOf(feet[i % feet.size], mix(feet[i % feet.size], Color.Black, 0.35f)), foot, foot + size.height * 0.2f),
+                        Offset(canvas.left, foot - 1), Size(canvas.width, canvas.bottom - foot + 1), colorFilter = night(motion, dust, 0f),
+                    )
+                }
+            }
         },
     )
+
+    /** The land by the hour, seen through [much] of [air]. */
+    private fun night(motion: SkyMotion, air: Color, much: Float): ColorFilter {
+        val light = 1 - 0.2f * (1 - daylight(motion.hour))
+        val clear = (1 - much) * light
+        return ColorFilter.lighting(Color(clear, clear, minOf(1f, clear * 1.04f)), Color(air.red * much * light, air.green * much * light, air.blue * much * light))
+    }
+
+    /** Where the ridge of a day is that is [j] days away from the one in front, in widths from the top of the screen. */
+    internal fun crest(j: Float) = 1.54f - 0.475f * (1 - exp(-0.47f * max(j, 0f))) + max(-j, 0f) * 0.8f
+
+    /** What colour each dune's picture ends in. */
+    private val feet = listOf(0x5B1E00L, 0x632201L, 0x632201L, 0x5D1F00L, 0x833401L).map(::rgb)
+
+    /** The row of a dune's picture that lies on that ridge. */
+    private const val CREST = 260f
+
     override val stage = Stage(
         R.string.cosmic_olympus_covers, listOf(R.string.cosmic_olympus_goes_dunes, R.string.cosmic_olympus_goes_pull), R.string.cosmic_olympus_stays,
     )
@@ -148,14 +204,14 @@ object OlympusTheme : CosmicTheme {
     override fun FirstPage() = OnScreen { DunePage() }
 
     @Composable
-    override fun Clock() = Box(Modifier.fillMaxSize(), Alignment.CenterStart) { Column(Modifier.shrinkToFit()) { Time(110f) } }
+    override fun Clock() = Box(Modifier.fillMaxSize(), Alignment.Center) { Numerals(200f) }
 
     @Composable
-    override fun Forecast(report: WeatherReport) = ForecastCard(report, ForecastStyle(32.sp, RoundedCornerShape(6.dp), weight = FontWeight.Bold))
+    override fun Forecast(report: WeatherReport) = ForecastCard(report, ForecastStyle(26.sp, RoundedCornerShape(6.dp), weight = FontWeight.Light))
 
     @Composable
     override fun Heading(text: String, modifier: Modifier) =
-        Label(text, 19.sp, LocalSkin.current.palette.accent, modifier, LocalSkin.current.display.family, FontWeight.Bold, tracking = 0.01.em)
+        Label(text, 15.sp, LocalSkin.current.palette.accent, modifier, weight = FontWeight.Medium)
 }
 
 /** The ridges. The front one is today, and there are as many as the calendar is read ahead. */
@@ -167,17 +223,6 @@ internal class Dunes : Act {
     companion object {
         const val DAYS = 5
     }
-}
-
-@Composable
-private fun Time(size: Float) {
-    val skin = LocalSkin.current
-    val now by rememberNow()
-    Label(
-        now.format(rememberTimeFormat(padHour = false)), size.sp * minOf(skin.clockScale, 1.08f), skin.palette.ink, Modifier.widthIn(max = 338.dp).shrinkToFit(),
-        skin.display.family, FontWeight.ExtraBold, tracking = (-0.02).em, lineHeight = 0.86.em, snug = true,
-    )
-    Label(longDate(now.toLocalDate()), 18.sp, skin.palette.ink, Modifier.padding(top = 12.dp))
 }
 
 @Composable
@@ -204,9 +249,9 @@ private fun BoxScope.DunePage() {
     val events by env.calendar.days.collectAsState()
     val report = (env.weather.state.collectAsState().value as? WeatherState.Ready)?.report
 
-    Column(Modifier.at(26f, 58f)) {
-        Time(158f)
-        greeting(now)?.let { Label(it, 15.sp, LocalSkin.current.palette.accent, Modifier.padding(top = 2.dp)) }
+    SceneClock(up = 0.155f, size = 0.84f, fade = 0f)
+    Column(Modifier.at(0f, 258f, 390f), horizontalAlignment = Alignment.CenterHorizontally) {
+        greeting(now)?.let { Label(it, 15.sp, LocalSkin.current.palette.accent) }
     }
     // Without the land there is nothing to pull down.
     if (LocalSkin.current.wallpaper != WallpaperKind.LIVING) return PlainDays(today, events, report)
@@ -226,7 +271,7 @@ private fun BoxScope.DunePage() {
                 sky.frame
                 val j = i - act.ring.x
                 val unit = 1.dp.toPx()
-                translationY = ((1.54f - 0.475f * (1 - exp(-0.47f * max(j, 0f))) + max(-j, 0f) * 0.8f) * 390 + lerp(17f, 9f, j.coerceIn(0f, 1f))) * unit
+                translationY = (OlympusTheme.crest(j) * 390 + lerp(17f, 9f, j.coerceIn(0f, 1f))) * unit
                 alpha = if (j < -0.6f || j > 2.6f) 0f else (1 - max(0f, j) * 0.05f).coerceIn(0f, 1f)
             },
         ) {
@@ -238,7 +283,7 @@ private fun BoxScope.DunePage() {
                     transformOrigin = TransformOrigin(0f, 0f)
                 },
                 Arrangement.spacedBy(10.dp),
-            ) { DayName(dayOf(today, i), high, 34f) }
+            ) { DayName(dayOf(today, i), high, 31f) }
             Plans(
                 events?.on(date),
                 Modifier.padding(top = 6.dp).graphicsLayer {
@@ -254,8 +299,8 @@ private fun BoxScope.DunePage() {
 @Composable
 private fun RowScope.DayName(name: String, high: Double?, size: Float) {
     val skin = LocalSkin.current
-    Label(name, size.sp, skin.palette.ink, Modifier.alignByBaseline(), skin.display.family, FontWeight.Bold, tracking = 0.sp, lineHeight = 1.em, snug = true)
-    if (high != null) Label(degrees(high), (size * 0.8f).sp, skin.palette.accent, Modifier.alignByBaseline(), skin.display.family, FontWeight.Bold, tracking = 0.sp)
+    Label(name, size.sp, skin.palette.ink, Modifier.alignByBaseline(), skin.display.family, FontWeight.Light, tracking = 0.sp, lineHeight = 1.em, snug = true)
+    if (high != null) Label(degrees(high), (size * 0.8f).sp, skin.palette.accent, Modifier.alignByBaseline(), skin.display.family, FontWeight.Light, tracking = 0.sp)
 }
 
 /** The same days over a picture, all at once and with only the first plan of each. */

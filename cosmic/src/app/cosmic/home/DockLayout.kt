@@ -1,54 +1,55 @@
 package app.cosmic.home
 
-import app.cosmic.glass.GlassKind
-import androidx.compose.ui.unit.dp
-import app.cosmic.core.Column
-import kotlin.math.sin
-import kotlin.math.hypot
-import kotlin.math.exp
-import kotlin.math.cos
-import kotlin.math.abs
-import kotlin.math.PI
-import java.util.function.Predicate
-import java.util.function.BooleanSupplier
-import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.uioverrides.QuickstepLauncher
-import app.cosmic.ui.turnAround
-import app.cosmic.sky.smooth
-import app.cosmic.ui.click
-import app.cosmic.motion.floorMod
-import app.cosmic.motion.TurnSpeed
-import app.cosmic.motion.Spring
-import app.cosmic.motion.Ring
-import app.cosmic.core.DockStyle
-import androidx.compose.ui.util.lerp
-import androidx.compose.ui.geometry.Offset
-import android.widget.TextView
-import android.view.ViewConfiguration
-import android.view.MotionEvent
-import android.os.SystemClock
-import android.graphics.PointF
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.Rect
+import android.os.SystemClock
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.TextView
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.toArgb
-import app.cosmic.core.DockSpec
-import app.cosmic.ui.Drawings
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
 import app.cosmic.base.launcher
+import app.cosmic.core.Column
+import app.cosmic.core.DockSpec
+import app.cosmic.core.DockStyle
+import app.cosmic.glass.GlassKind
+import app.cosmic.motion.Ring
+import app.cosmic.motion.Spring
+import app.cosmic.motion.TurnSpeed
+import app.cosmic.motion.floorMod
+import app.cosmic.sky.smooth
+import app.cosmic.theme.HOLE
+import app.cosmic.ui.Drawings
+import app.cosmic.ui.click
+import app.cosmic.ui.turnAround
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Utilities
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.uioverrides.QuickstepLauncher
+import java.util.function.BooleanSupplier
+import java.util.function.Predicate
+import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.cos
+import kotlin.math.exp
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 /**
  * Where a theme's dock puts its apps. To the launcher the dock is one row of cells; here each cell gets
@@ -242,7 +243,7 @@ class DockLayout(private val context: Context, private val spec: DockSpec) {
     private fun spiral(ring: Ring) {
         val p = sunk
         val count = ring.count.toFloat()
-        val y = down(lerp(300f, 733f, p))
+        val y = down(lerp(HOLE, 733f, p))
         shown.forEachIndexed { i, rank ->
             val k = floorMod(i - ring.x + 0.55f, count) - 0.55f
             val a = PI.toFloat() / 2 + k * 2 * PI.toFloat() / count
@@ -333,7 +334,7 @@ class DockLayout(private val context: Context, private val spec: DockSpec) {
     /** Whether a finger at this place could be about to turn the dock. */
     private fun isOnRing(x: Float, y: Float): Boolean = when {
         spec.style == DockStyle.ARC -> y >= 0
-        sunk < 0.5f -> hypot(x - middle, y - down(300f)) < 205 * unit
+        sunk < 0.5f -> hypot(x - middle, y - down(HOLE)) < 205 * unit
         else -> y > down(662f)
     }
 
@@ -386,7 +387,7 @@ class DockLayout(private val context: Context, private val spec: DockSpec) {
                     val middle = arcCentre()
                     -Math.toDegrees(turnAround(Offset(middle.x, middle.y), from, to).toDouble()).toFloat() / ARC_STEP.toFloat()
                 } else {
-                    -turnAround(Offset(middle, down(lerp(300f, 733f, sunk))), from, to) * 8.6f / (2 * PI.toFloat())
+                    -turnAround(Offset(middle, down(lerp(HOLE, 733f, sunk))), from, to) * 8.6f / (2 * PI.toFloat())
                 }
                 last.set(event.x, event.y)
                 speed.add(by, event.eventTime)
@@ -453,7 +454,7 @@ class DockLayout(private val context: Context, private val spec: DockSpec) {
                 paint.name(canvas, frontName(), width / 2f, height + (BELOW - 44f) * density, 1f)
             }
 
-            DockStyle.SPIRAL -> if (!spread) paint.name(canvas, frontName(), middle, down(515f), 1 - sunk)
+            DockStyle.SPIRAL -> if (!spread) paint.name(canvas, frontName(), middle, down(HOLE + 215f), 1 - sunk)
 
             DockStyle.FLOES -> {
                 shown.forEachIndexed { i, rank -> if (views[rank] != null) paint.floe(canvas, places[rank], i) }

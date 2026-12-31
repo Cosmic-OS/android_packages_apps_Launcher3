@@ -1,14 +1,9 @@
 package app.cosmic.theme
 
-import app.cosmic.ui.nameOrNull
-import android.graphics.PathMeasure
-import app.cosmic.sky.stride
-import app.cosmic.ui.clockTime
 import android.app.AlarmManager
-import android.content.Intent
 import android.graphics.Paint
 import android.graphics.Path
-import android.provider.AlarmClock
+import android.graphics.PathMeasure
 import android.text.format.DateUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -19,7 +14,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,11 +31,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path as Outline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -53,7 +51,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.util.lerp
 import app.cosmic.core.Area
@@ -78,30 +75,35 @@ import app.cosmic.motion.Ring
 import app.cosmic.motion.SkyMotion
 import app.cosmic.motion.Spring
 import app.cosmic.sky.Light
+import app.cosmic.sky.Scenery
 import app.cosmic.sky.SkyLayer
 import app.cosmic.sky.globe
-import app.cosmic.sky.stars
+import app.cosmic.sky.haze
+import app.cosmic.sky.place
+import app.cosmic.sky.smooth
+import app.cosmic.sky.sprite
+import app.cosmic.sky.stride
 import app.cosmic.sky.wash
 import app.cosmic.ui.CosmicOverlay
 import app.cosmic.ui.Drawn
-import app.cosmic.ui.Fill
 import app.cosmic.ui.ForecastCard
 import app.cosmic.ui.ForecastStyle
 import app.cosmic.ui.Label
-import app.cosmic.ui.OnScreen
 import app.cosmic.ui.LocalScreen
+import app.cosmic.ui.Numerals
+import app.cosmic.ui.OnScreen
+import app.cosmic.ui.SceneClock
 import app.cosmic.ui.ScreenPlace
 import app.cosmic.ui.at
 import app.cosmic.ui.click
+import app.cosmic.ui.clockTime
 import app.cosmic.ui.degrees
 import app.cosmic.ui.dial
 import app.cosmic.ui.glowAt
+import app.cosmic.ui.nameOrNull
 import app.cosmic.ui.pressable
 import app.cosmic.ui.rememberNow
-import app.cosmic.ui.rememberTimeFormat
-import app.cosmic.ui.shrinkToFit
 import app.cosmic.ui.skyName
-import app.cosmic.sky.smooth
 import app.cosmic.ui.turns
 import app.cosmic.world.Tint
 import app.cosmic.world.Worlds
@@ -152,30 +154,37 @@ object CassiniTheme : CosmicTheme {
 
     internal fun act(motion: SkyMotion) = motion.act(Moons::class.java, ::Moons)
 
-    private val lamp = Light(-0.7f, -0.4f, 0.55f)
-
     override val sky = listOf(
         SkyLayer { motion, skin ->
             wash(skin.palette.background.first(), skin.palette.background.last())
-            stars(0.7f, motion.zoom, motion.page)
+            place(Scenery.of("saturn/back"), motion)
         },
-        SkyLayer(centrepiece = true) { motion, _ -> moons(motion, front = false) },
-        SkyLayer(detail = 0.75f, centrepiece = true) { motion, _ ->
+        SkyLayer(centrepiece = true) { motion, _ ->
             val act = act(motion)
             motion.frame
             val v = act.dive.x
             val t = smooth(0f, 1f, motion.page)
-            val x = lerp(0.5f, 0.5f, t) - v * 250 / 390
-            val y = lerp(0.3f, 1.24f, t) - v * 60 / 844
-            globe(
-                globe,
-                Offset((0.5f + (x - 0.5f) * motion.zoom) * size.width, (0.5f + (y - 0.5f) * motion.zoom) * size.height),
-                lerp(0.285f, 0.62f, t) * size.width * motion.zoom * (1 + v * 1.5f),
-                alpha = 1 - v * 0.5f, spin = motion.time * 0.14f + motion.push + act.ring.x * 0.35f, light = lamp,
+            val radius = lerp(0.285f, 0.62f, t) * size.width * motion.zoom * (1 + v * 1.5f)
+            sprite(
+                Scenery.of("saturn/home"), saturn(motion),
+                radius * SATURN, alpha = 1 - v * 0.5f,
             )
         },
-        SkyLayer(centrepiece = true) { motion, _ -> moons(motion, front = true) },
+        SkyLayer(centrepiece = true) { motion, _ ->
+            // Those at the back are hidden by the planet, not by its rings: they are further out.
+            val planet = Outline().apply { addOval(Rect(saturn(motion), size.width * lerp(0.285f, 0.62f, smooth(0f, 1f, motion.page)) * motion.zoom * 0.95f)) }
+            clipPath(planet, ClipOp.Difference) { moons(motion, front = false) }
+            moons(motion, front = true)
+        },
     )
+
+    /** Where the planet is. It gives way to a moon that is flown to, and sinks on the way to the second page. */
+    private fun DrawScope.saturn(motion: SkyMotion): Offset {
+        val v = act(motion).dive.x
+        val x = 0.5f - v * 250 / 390
+        val y = lerp(MIDDLE, 1.24f, smooth(0f, 1f, motion.page)) - v * 60 / 844
+        return Offset((0.5f + (x - 0.5f) * motion.zoom) * size.width, (0.5f + (y - 0.5f) * motion.zoom) * size.height)
+    }
 
     private fun DrawScope.moons(motion: SkyMotion, front: Boolean) {
         val act = act(motion)
@@ -184,9 +193,13 @@ object CassiniTheme : CosmicTheme {
             val spot = act.spot(i, size)
             if ((spot.near >= 0.5f) != front) return@forEachIndexed
             val centre = Offset(size.width / 2, size.height / 2)
-            globe(
-                moon.globe, centre + (spot.at - centre - Offset(motion.page * stride, 0f)) * motion.zoom, spot.radius * motion.zoom,
-                alpha = if (abs(act.ring.away(i)) > 1.4f) 1 - act.dive.x else 1f, spin = motion.time * 0.2f + motion.push + i * 2, light = lamp,
+            val radius = spot.radius * motion.zoom
+            // A whole picture is only needed once it is near.
+            sprite(
+                Scenery.of("saturn/${moon.picture}", small = if (act.dive.x > 0.02f) 1 else 4), centre + (spot.at - centre - Offset(motion.page * stride, 0f)) * motion.zoom,
+                radius * 2 / 0.94f, alpha = if (abs(act.ring.away(i)) > 1.4f) 1 - act.dive.x else 1f,
+                // From afar it is darker, so that what stands on it can be read.
+                filter = haze(Color.Black, 0.34f * (1 - act.dive.x)),
             )
         }
     }
@@ -202,7 +215,7 @@ object CassiniTheme : CosmicTheme {
     override fun FirstPage() = OnScreen { SaturnPage() }
 
     @Composable
-    override fun Clock() = Box(Modifier.fillMaxSize(), Alignment.Center) { Time(Modifier.shrinkToFit(), 90f) }
+    override fun Clock() = Box(Modifier.fillMaxSize(), Alignment.Center) { Numerals(200f) }
 
     @Composable
     override fun Forecast(report: WeatherReport) = ForecastCard(report, ForecastStyle(26.sp, CircleShape, weight = FontWeight.Light))
@@ -214,6 +227,10 @@ object CassiniTheme : CosmicTheme {
 /** How far the rings lean, in radians. */
 private const val LEAN = 0.35f
 
+/** How far down the screen Saturn stands, and how much wider its picture is than the planet's radius. */
+private const val MIDDLE = 0.521f
+private const val SATURN = 2400f / 520f
+
 /** Where most themes put their parts on the second page. */
 internal fun PageFrame.usual(part: ThemePart): PartPlace = when (part) {
     ThemePart.WEATHER -> cells(1, 0, 0, 4, 2)
@@ -224,14 +241,14 @@ internal fun PageFrame.usual(part: ThemePart): PartPlace = when (part) {
     ThemePart.SEARCH -> cells(1, 0, 5, 4, 1)
 }
 
-internal class Moon(val name: Int, val job: Int, val icon: String, val globe: Globe)
+internal class Moon(val name: Int, val job: Int, val icon: String, val picture: String)
 
 private val MOONS = listOf(
-    Moon(R.string.cosmic_moon_rhea, R.string.cosmic_moon_alarm, "clock", Globe(Globe.Kind.ROCK, rgb(0xCFC6B8), rgb(0x8F867A), rgb(0xEEE8DC), glow = Color.Black)),
-    Moon(R.string.cosmic_moon_titan, R.string.cosmic_kind_weather, "cloud", Globe(Globe.Kind.BANDS, rgb(0xE5A549), rgb(0xD8923A), rgb(0xF0BD6C), glow = rgb(0xFFC875))),
-    Moon(R.string.cosmic_moon_enceladus, R.string.cosmic_kind_calendar, "cal", Globe(Globe.Kind.ICE, rgb(0xF4F9FC), rgb(0xC6DCEA), rgb(0x6FA3C4), glow = rgb(0xCFEAFF))),
-    Moon(R.string.cosmic_moon_mimas, R.string.cosmic_kind_todo, "list", Globe(Globe.Kind.ROCK, rgb(0xA7A5A3), rgb(0x6F6D6C), rgb(0xD4D2CF), glow = Color.Black)),
-    Moon(R.string.cosmic_moon_iapetus, R.string.cosmic_moon_music, "note", Globe(Globe.Kind.ROCK, rgb(0x4A3A2E), rgb(0xD8CDB9), rgb(0x8B745C), glow = Color.Black)),
+    Moon(R.string.cosmic_moon_rhea, R.string.cosmic_moon_alarm, "clock", "rhea"),
+    Moon(R.string.cosmic_moon_titan, R.string.cosmic_kind_weather, "cloud", "titan"),
+    Moon(R.string.cosmic_moon_enceladus, R.string.cosmic_kind_calendar, "cal", "enceladus"),
+    Moon(R.string.cosmic_moon_mimas, R.string.cosmic_kind_todo, "list", "mimas"),
+    Moon(R.string.cosmic_moon_iapetus, R.string.cosmic_moon_music, "note", "iapetus"),
 )
 
 /** The moons on their orbit, or side by side once you have dived in. */
@@ -253,7 +270,7 @@ internal class Moons : Act {
         val y = cos(a) * 84
         val orbit = Offset(
             (195 + x * cos(LEAN) + y * sin(LEAN)) * unit,
-            0.3f * size.height + (y * cos(LEAN) - x * sin(LEAN)) * unit,
+            MIDDLE * size.height + (y * cos(LEAN) - x * sin(LEAN)) * unit,
         )
         val close = Offset((195 + away * 400) * unit, 222 / 844f * size.height)
         val v = dive.x
@@ -283,10 +300,10 @@ private fun BoxScope.SaturnPage() {
         alpha = (1 - act.dive.x * 2.4f).coerceIn(0f, 1f)
     }
     AlongTheRing(gone)
-    Box(Modifier.at(0f, 88f, 390f, 330f).turns(act.ring, stops = dial(0.5f, 0.5f, 5f)))
+    Box(Modifier.at(0f, 275f, 390f, 330f).turns(act.ring, stops = dial(0.5f, 0.5f, 5f)))
     if (buttons) {
         Canvas(Modifier.fillMaxSize().then(gone)) {
-            val centre = Offset(size.width / 2, 0.3f * size.height)
+            val centre = Offset(size.width / 2, MIDDLE * size.height)
             val unit = size.width / 390
             rotate(-LEAN * 180 / PI.toFloat(), centre) {
                 drawOval(palette.accent, centre - Offset(182f, 84f) * unit, Size(364f, 168f) * unit, alpha = 0.5f, style = Stroke(1.5f * unit))
@@ -305,7 +322,7 @@ private fun BoxScope.SaturnPage() {
                 translationY = spot.at.y - size.height / 2
                 scaleX = lerp(0.5f, 1.15f, spot.near)
                 scaleY = scaleX
-                val behind = spot.near < 0.32f && !buttons && (spot.at - Offset(screen.width / 2, 0.3f * sky.height(env))).getDistance() < 112.dp.toPx()
+                val behind = spot.near < 0.32f && !buttons && (spot.at - Offset(screen.width / 2, MIDDLE * sky.height(env))).getDistance() < 112.dp.toPx()
                 alpha = (1 - act.dive.x * 3).coerceIn(0f, 1f) * if (behind) 0f else lerp(0.5f, 1f, spot.near)
             }
                 .then(if (buttons) Modifier.clip(CircleShape).background(if (front) palette.accent else palette.sheet).border(1.dp, palette.line, CircleShape) else Modifier)
@@ -318,10 +335,10 @@ private fun BoxScope.SaturnPage() {
             Alignment.Center,
         ) { Drawn(moon.icon, 21.dp, if (front && buttons) palette.onAccent else Color.White) }
     }
-    Column(Modifier.at(0f, 452f, 390f).then(gone), horizontalAlignment = Alignment.CenterHorizontally) {
-        Time(Modifier.widthIn(max = 372.dp).shrinkToFit(), 132f)
+    Box(Modifier.fillMaxSize().then(gone)) { SceneClock(up = 0.06f) }
+    Column(Modifier.at(0f, 622f, 390f).then(gone), horizontalAlignment = Alignment.CenterHorizontally) {
         Row(
-            Modifier.padding(top = 12.dp).pressable { diveIn(env) }.heightIn(min = 44.dp).widthIn(max = 340.dp).clip(CircleShape)
+            Modifier.pressable { diveIn(env) }.heightIn(min = 44.dp).widthIn(max = 340.dp).clip(CircleShape)
                 .background(palette.sheet.copy(alpha = 0.69f)).border(1.dp, palette.line, CircleShape).padding(horizontal = 20.dp),
             Arrangement.spacedBy(9.dp),
             Alignment.CenterVertically,
@@ -333,16 +350,6 @@ private fun BoxScope.SaturnPage() {
 }
 
 private fun SkyMotion.height(env: CosmicEnv) = env.launcher.dragLayer.height.toFloat()
-
-@Composable
-private fun Time(modifier: Modifier, size: Float) {
-    val skin = LocalSkin.current
-    val now by rememberNow()
-    Label(
-        now.format(rememberTimeFormat(padHour = false)), size.sp * skin.clockScale, skin.palette.ink, modifier, skin.display.family, FontWeight.ExtraLight,
-        tracking = (-0.04).em, lineHeight = 1.em, snug = true,
-    )
-}
 
 /** How much of the line along the rings is on the screen. */
 private const val IN_SIGHT = 0.53f
@@ -371,7 +378,7 @@ private fun AlongTheRing(modifier: Modifier) {
             val x = cos(a) * 285
             val y = sin(a) * 146
             val px = (195 + x * cos(LEAN) + y * sin(LEAN)) * unit
-            val py = 0.3f * size.height + (y * cos(LEAN) - x * sin(LEAN)) * unit
+            val py = MIDDLE * size.height + (y * cos(LEAN) - x * sin(LEAN)) * unit
             if (i == 0) path.moveTo(px, py) else path.lineTo(px, py)
         }
         pen.textSize = 15.sp.toPx()
