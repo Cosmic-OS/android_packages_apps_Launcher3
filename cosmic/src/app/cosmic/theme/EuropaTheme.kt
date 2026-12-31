@@ -159,10 +159,10 @@ object EuropaTheme : CosmicTheme {
     override val sky = listOf(
         SkyLayer { _, skin -> wash(skin.palette.background.first(), skin.palette.background.last()) },
         SkyLayer(detail = 0.75f, centrepiece = true) { motion, _ ->
-            globe(jupiter, near.centre(this, motion), near.size(this, motion), spin = motion.time * 0.1f + motion.push, light = Light(-0.75f, 0.1f, 0.7f))
+            globe(jupiter, near.centre(this, motion), near.size(this, motion), spin = motion.time * 0.1f + motion.push, light = Light(-0.75f, 0.1f, 0.7f), painted = true)
         },
         SkyLayer(detail = 0.75f, centrepiece = true) { motion, _ ->
-            globe(globe, ground.centre(this, motion), ground.size(this, motion), spin = motion.time * 0.012f, light = Light(-0.25f, -0.62f, 0.75f))
+            globe(globe, ground.centre(this, motion), ground.size(this, motion), spin = motion.time * 0.012f, light = Light(-0.25f, -0.62f, 0.75f), painted = true)
         },
     )
     override val stage = Stage(
