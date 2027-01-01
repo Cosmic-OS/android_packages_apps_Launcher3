@@ -1,19 +1,25 @@
 package app.cosmic.drawer
 
 import android.view.View
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cosmic.ui.CosmicOverlay
@@ -97,9 +103,14 @@ object DrawerMenu {
                         ) {
                             Label(
                                 if (id.isEmpty()) stringResource(R.string.cosmic_category_none) else categories.nameOf(id),
-                                16.5.sp, if (on) colors.accent else colors.ink,
+                                16.5.sp, colors.ink, weight = if (on) FontWeight.SemiBold else FontWeight.Normal,
                             )
-                            if (on) Drawn("tick", 20.dp, colors.accent)
+                            // The accent alone may be the colour of what is behind the glass.
+                            if (on) {
+                                Box(Modifier.size(26.dp).clip(CircleShape).background(colors.accent), Alignment.Center) {
+                                    Drawn("tick", 15.dp, colors.onAccent)
+                                }
+                            }
                         }
                     }
                 }

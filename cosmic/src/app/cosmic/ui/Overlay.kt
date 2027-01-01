@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.res.stringResource
@@ -84,7 +82,7 @@ class CosmicOverlay private constructor(
         val view = ComposeView(launcher)
         view.setContent {
             CosmicSurface(launcher.cosmicHome.env) {
-                CompositionLocalProvider(LocalFont provides Jost, LocalSheet provides SheetColors.of(LocalSkin.current.palette)) {
+                CompositionLocalProvider(LocalFont provides Jost, LocalSheet provides SheetColors.onGlass(LocalSkin.current.palette)) {
                     val shown = remember { Animatable(0f) }
                     LaunchedEffect(showing) {
                         shown.animateTo(if (showing) 1f else 0f, if (showing) Springs.spatial() else Springs.effects())
@@ -172,12 +170,13 @@ fun BoxScope.OverlaySheet(
     )
     Column(
         Modifier.align(Alignment.BottomCenter)
-            .graphicsLayer { translationY = (1f - shown()) * size.height }
+            .rising(shown)
+            .imePadding()
+            .padding(GlassSheetGap)
             .widthIn(max = 520.dp).fillMaxWidth()
-            .clip(RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp))
-            .background(colors.sheet)
+            .sheetGlass(36.dp)
             .pointerInput(Unit) { detectTapGestures { } }
-            .navigationBarsPadding().imePadding()
+            .navigationBarsPadding()
             .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +55,7 @@ import app.cosmic.ui.Drawn
 import app.cosmic.ui.IconSheet
 import app.cosmic.ui.Label
 import app.cosmic.ui.LocalSheet
+import app.cosmic.ui.sheetGlass
 import app.cosmic.ui.OverlayChoice
 import app.cosmic.ui.pressable
 import com.android.launcher3.uioverrides.QuickstepLauncher
@@ -229,14 +229,14 @@ object DockEditor {
                     alpha = shown().coerceIn(0f, 1f)
                     translationY = (shown() - 1) * 40.dp.toPx()
                 }
-                .fillMaxWidth().height(54.dp).clip(CircleShape).background(Color.White).padding(start = 20.dp, end = 6.dp),
+                .fillMaxWidth().height(54.dp).sheetGlass(27.dp).padding(start = 20.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Label(stringResource(R.string.cosmic_dock_edit), 15.5.sp, Ink, Modifier.weight(1f))
+            Label(stringResource(R.string.cosmic_dock_edit), 15.5.sp, LocalSheet.current.ink, Modifier.weight(1f))
             Box(
-                Modifier.pressable { overlay.close(true) }.height(42.dp).clip(CircleShape).background(Ink).padding(horizontal = 20.dp),
+                Modifier.pressable { overlay.close(true) }.height(42.dp).clip(CircleShape).background(LocalSheet.current.accent).padding(horizontal = 20.dp),
                 contentAlignment = Alignment.Center,
-            ) { Label(stringResource(R.string.cosmic_done), 15.5.sp, Color.White) }
+            ) { Label(stringResource(R.string.cosmic_done), 15.5.sp, LocalSheet.current.onAccent) }
         }
 
         all.forEach { slot ->
@@ -338,7 +338,7 @@ object DockEditor {
                     )
                 }
                 .onSizeChanged { tall = it.height }
-                .width(272.dp).clip(RoundedCornerShape(24.dp)).background(colors.sheet).padding(8.dp),
+                .width(272.dp).sheetGlass(24.dp).padding(8.dp),
         ) {
             Label(name, 14.sp, colors.muted, Modifier.padding(start = 14.dp, top = 6.dp, bottom = 6.dp), weight = FontWeight.Medium)
             OverlayChoice("swap", stringResource(R.string.cosmic_dock_swap)) {
@@ -358,7 +358,5 @@ object DockEditor {
         }
     }
 
-
     private const val HOLD_MS = 300L
-    private val Ink = Color(0xFF14181D)
 }

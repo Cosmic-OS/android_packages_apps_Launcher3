@@ -62,6 +62,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -134,10 +135,21 @@ data class SheetColors(
 
 val LocalSheet = compositionLocalOf { SheetColors.Neutral }
 
+/** A pane of the theme's glass with what is on it cut to its shape. Its colours are those of [SheetColors.onGlass]. */
+@Composable
+fun Modifier.sheetGlass(corner: Dp): Modifier =
+    glass(corner, LocalSheet.current.sheet, GlassKind.SHEET, LocalSkin.current.look.glass).clip(RoundedCornerShape(corner))
+
+/** Comes up from below the screen as [shown] goes to 1. */
+fun Modifier.rising(shown: () -> Float): Modifier = layout { measurable, room ->
+    val placed = measurable.measure(room)
+    layout(placed.width, placed.height) { placed.place(0, ((1f - shown()) * placed.height).roundToInt()) }
+}
+
 /** A centred card in its own window, so the keyboard and back button work without the launcher. */
 @Composable
 fun CosmicDialog(onDismiss: () -> Unit, width: Dp = 320.dp, content: @Composable ColumnScope.() -> Unit) =
-    SheetWindow(onDismiss, scrim = 0.6f) { shown ->
+    SheetWindow(onDismiss, scrim = 0.45f) { shown ->
         Column(
             Modifier
                 .align(Alignment.Center)
@@ -151,8 +163,7 @@ fun CosmicDialog(onDismiss: () -> Unit, width: Dp = 320.dp, content: @Composable
                 }
                 .widthIn(max = width)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .background(LocalSheet.current.sheet)
+                .sheetGlass(28.dp)
                 // Taps on the card itself must not close it.
                 .pointerInput(Unit) { detectTapGestures { } }
                 .padding(20.dp),
@@ -168,14 +179,14 @@ fun BottomSheet(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Un
         Column(
             Modifier
                 .align(Alignment.BottomCenter)
-                .graphicsLayer { translationY = (1f - shown()) * size.height }
+                .rising(shown)
+                .imePadding()
+                .padding(GlassSheetGap)
                 .widthIn(max = 520.dp)
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
-                .background(LocalSheet.current.sheet)
+                .sheetGlass(36.dp)
                 .pointerInput(Unit) { detectTapGestures { } }
                 .navigationBarsPadding()
-                .imePadding()
                 .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             content = content,

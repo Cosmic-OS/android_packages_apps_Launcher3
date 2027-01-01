@@ -54,7 +54,7 @@ fun CosmicSheets() {
 
             CosmicSheet.Wallpaper -> WallpaperSheet(close)
 
-            else -> CompositionLocalProvider(LocalSheet provides SheetColors.of(LocalSkin.current.palette)) {
+            else -> CompositionLocalProvider(LocalSheet provides SheetColors.onGlass(LocalSkin.current.palette)) {
                 when (sheet) {
                     CosmicSheet.WeatherPlace -> PlacePicker(close)
                     CosmicSheet.Tasks -> TasksDialog(close)

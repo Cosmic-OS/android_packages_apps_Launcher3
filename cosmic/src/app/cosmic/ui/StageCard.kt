@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,7 +58,7 @@ object StageCard {
                         translationY = (1 - shown()) * size.height * 0.4f
                         alpha = shown().coerceIn(0f, 1f)
                     }
-                    .clip(RoundedCornerShape(30.dp)).background(colors.sheet).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 14.dp),
+                    .sheetGlass(30.dp).padding(start = 22.dp, end = 22.dp, top = 24.dp, bottom = 14.dp),
             ) {
                 Label(stringResource(stage.title), 24.sp, colors.ink, Modifier.padding(bottom = 10.dp).semantics { heading() }, maxLines = 2)
                 stage.goes.forEach { Line("x", stringResource(it), Color(0xFFFF8F80)) }
