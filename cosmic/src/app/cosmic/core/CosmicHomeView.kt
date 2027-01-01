@@ -31,6 +31,7 @@ import app.cosmic.ui.DiscoverHint
 import app.cosmic.ui.HomeWallpaper
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import app.cosmic.base.launcher
+import app.cosmic.sky.Scenery
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
@@ -68,6 +69,7 @@ class CosmicHomeView @JvmOverloads constructor(
     private var shownTheme: CosmicTheme? = null
 
     fun start(launcher: QuickstepLauncher) {
+        Scenery.keepHomes()
         env.store.refreshSkin()
         edits.start()
         // Sideways, or with the dock turned off, the profile has none whatever the theme says.

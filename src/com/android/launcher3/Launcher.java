@@ -2036,6 +2036,8 @@ public class Launcher extends StatefulActivity<LauncherState>
             // The widget preview db can result in holding onto over
             // 3MB of memory for caching which isn't necessary.
             SQLiteDatabase.releaseMemory();
+            // Cosmic: the pictures of themes that were tried on.
+            app.cosmic.sky.Scenery.INSTANCE.keepLast();
 
             // This clears all widget bitmaps from the widget tray
             // TODO(hyunyoungs)
