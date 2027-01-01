@@ -263,6 +263,8 @@ internal constructor(
 
             // Cosmic: stock's own way of filling another grid's file drops the launcher's own widgets.
             if (isReal) {
+                // This is asked at every start, and mostly the grid is the one it was.
+                if (!needsToMigrate(srcDeviceState, destDeviceState)) return
                 openHelper = createDatabaseHelper(forMigration = true, destDeviceState.dbFile)
                 HomeLayouts.carryOver(context, oldHelper.writableDatabase, openHelper.writableDatabase, idp.numColumns, idp.numRows)
                 destDeviceState.writeToPrefs(context)
