@@ -1,5 +1,9 @@
 package app.cosmic.ui
 
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
 import android.text.format.DateFormat
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
@@ -18,12 +22,12 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -73,7 +77,6 @@ import java.util.Date
 import java.util.Locale
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
 
 /** The font of ordinary text. Cosmic's own menus keep the default, whatever font a theme is set to. */
 val LocalFont = compositionLocalOf { Jost }
@@ -181,11 +184,24 @@ fun Modifier.overlapTop(amount: Dp): Modifier = layout { measurable, constraints
 
 /** The current minute. */
 @Composable
-fun rememberNow(): State<LocalDateTime> = produceState(LocalDateTime.now()) {
-    while (true) {
-        value = LocalDateTime.now()
-        delay(60_000L - System.currentTimeMillis() % 60_000L + 20)
+fun rememberNow(): State<LocalDateTime> {
+    val context = LocalContext.current
+    val now = remember { mutableStateOf(LocalDateTime.now()) }
+    // The system tells when a minute is over. A timer of our own would stand still while the phone sleeps.
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) {
+                now.value = LocalDateTime.now()
+            }
+        }
+        val filter = IntentFilter(Intent.ACTION_TIME_TICK)
+        filter.addAction(Intent.ACTION_TIME_CHANGED)
+        filter.addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        context.registerReceiver(receiver, filter)
+        now.value = LocalDateTime.now()
+        onDispose { context.unregisterReceiver(receiver) }
     }
+    return now
 }
 
 @Composable
