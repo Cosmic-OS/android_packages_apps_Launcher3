@@ -1,7 +1,6 @@
 package app.cosmic.ui
 
 import android.view.HapticFeedbackConstants
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,13 +8,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,6 +25,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.cosmic.glass.GlassKind
+import app.cosmic.glass.glass
 import app.cosmic.core.CosmicSheet
 import app.cosmic.core.LocalSkin
 import app.cosmic.core.ThemePart
@@ -70,7 +69,7 @@ object PartMenu {
                         scaleY = scaleX
                         transformOrigin = TransformOrigin(0.5f, if (at.y > tall) 1f else 0f)
                     }
-                    .width(WIDTH).clip(RoundedCornerShape(24.dp)).background(colors.sheet).padding(8.dp),
+                    .width(WIDTH).glass(24.dp, colors.sheet, GlassKind.SHEET).padding(8.dp),
             ) {
                 Label(
                     stringResource(PieceKind.of(part).label), 16.sp, colors.ink,
