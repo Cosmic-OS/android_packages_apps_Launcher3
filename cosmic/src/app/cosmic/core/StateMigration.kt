@@ -14,17 +14,31 @@ import kotlinx.serialization.json.intOrNull
  * else, so it can be checked without a phone.
  *
  * Version 1 had the themes Bloom, Everbloom and Classic, and wrote down only what differed from its
- * defaults: a missing entry there means the default of that time, not today's.
+ * defaults: a missing entry there means the default of that time, not today's. In version 2 the ice on
+ * Europa began with the calendar.
  */
 internal object StateMigration {
-    const val VERSION = 2
+    const val VERSION = 3
 
     /** [files] are the pictures and fonts to take into [CosmicFiles]: where each one is, and its new name. */
     class Upgrade(val state: JsonObject, val files: Map<String, String>)
 
-    fun isCurrent(saved: JsonObject): Boolean = ((saved["version"] as? JsonPrimitive)?.intOrNull ?: 1) >= VERSION
+    fun isCurrent(saved: JsonObject): Boolean = versionOf(saved) >= VERSION
+
+    private fun versionOf(saved: JsonObject) = (saved["version"] as? JsonPrimitive)?.intOrNull ?: 1
 
     fun upgrade(saved: JsonObject): Upgrade {
+        val first = if (versionOf(saved) < 2) fromFirst(saved) else Upgrade(saved, emptyMap())
+        val ice = (first.state["ice"] as? JsonObject).orEmpty()
+        val untouched = (ice.text("kind") ?: "calendar") == "calendar" && ice.text("note").isNullOrBlank() && ice.text("photo") == null
+        val changed = buildMap<String, JsonElement> {
+            put("version", JsonPrimitive(VERSION))
+            if (untouched) put("ice", JsonObject(ice + ("kind" to JsonPrimitive("quote"))))
+        }
+        return Upgrade(JsonObject(first.state + changed), first.files)
+    }
+
+    private fun fromFirst(saved: JsonObject): Upgrade {
         val files = mutableMapOf<String, String>()
         val theme = if (saved.flag("classic") == true) CosmicThemes.LAUNCHPAD else renamed(saved.text("themeId") ?: "bloom")
         val looks = (saved["looks"] as? JsonObject).orEmpty().entries.associate { (id, look) ->
@@ -32,7 +46,6 @@ internal object StateMigration {
         }
         val phone = JsonObject(mapOf("wallpaper" to JsonObject(mapOf("kind" to JsonPrimitive(WallpaperKind.PHONE.name)))))
         val changed = mapOf(
-            "version" to JsonPrimitive(VERSION),
             "themeId" to JsonPrimitive(theme),
             // Classic had no wallpaper of its own, so it keeps showing the phone's.
             "looks" to JsonObject(looks + (CosmicThemes.LAUNCHPAD to phone)),

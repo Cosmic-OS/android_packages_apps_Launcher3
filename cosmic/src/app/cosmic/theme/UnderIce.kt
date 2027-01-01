@@ -50,7 +50,7 @@ import kotlinx.serialization.Serializable
 
 /** What the ice on Europa hides, and what was written or chosen for it. */
 @Serializable
-data class UnderIce(val kind: String = CALENDAR, val note: String = "", val photo: String? = null) {
+data class UnderIce(val kind: String = QUOTE, val note: String = "", val photo: String? = null) {
     companion object {
         const val CALENDAR = "calendar"
         const val QUOTE = "quote"
