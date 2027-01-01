@@ -22,6 +22,7 @@ import static com.android.launcher3.LauncherAnimUtils.SCALE_PROPERTY;
 import static com.android.launcher3.LauncherAnimUtils.VIEW_ALPHA;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT;
+import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
 import static com.android.launcher3.anim.AnimatorListeners.forEndCallback;
 import static com.android.launcher3.icons.FastBitmapDrawable.getDisabledColorFilter;
 import static com.android.launcher3.util.Executors.MODEL_EXECUTOR;
@@ -68,6 +69,8 @@ import com.android.launcher3.util.RunnableList;
 import com.android.launcher3.util.ViewEx;
 import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
+
+import app.cosmic.home.CosmicHome;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -223,6 +226,10 @@ public class DragView extends FrameLayout {
     public void setItemInfo(final ItemInfo info) {
         mItemType = info.itemType;
         if (!mAllowSpringDrawable) {
+            return;
+        }
+        // Cosmic: an icon is dragged as the theme shows it, not as its app made it.
+        if (mItemType != ITEM_TYPE_FOLDER && CosmicHome.skin(getContext()) != null) {
             return;
         }
 
