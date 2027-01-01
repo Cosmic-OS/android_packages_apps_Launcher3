@@ -36,6 +36,8 @@ import app.cosmic.ui.pressable
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import com.android.launcher3.R
 import com.android.launcher3.popup.WorkspaceLongPressOptions
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.runtime.remember
 
 /** What an empty page says, and three ways to start it. */
 @SuppressLint("ViewConstructor")
@@ -76,9 +78,10 @@ class EmptyPageView(private val launcher: QuickstepLauncher, private val screenI
     @Composable
     private fun Choice(icon: String, name: Int, ink: Color, onClick: () -> Unit) {
         val dark = ink.luminance() > 0.5f
+        val touch = remember { MutableInteractionSource() }
         Row(
-            Modifier.pressable(onClick = onClick).width(206.dp).height(50.dp)
-                .glass(25.dp, LocalSkin.current.palette.sheet, GlassKind.CHIP, LocalSkin.current.look.glass, plain = if (dark) Color(0xA60A0D14) else Color(0xA6FFFFFF))
+            Modifier.pressable(1f, touch = touch, onClick = onClick).width(206.dp).height(50.dp)
+                .glass(25.dp, LocalSkin.current.palette.sheet, GlassKind.CHIP, LocalSkin.current.look.glass, plain = if (dark) Color(0xA60A0D14) else Color(0xA6FFFFFF), touch = touch)
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),

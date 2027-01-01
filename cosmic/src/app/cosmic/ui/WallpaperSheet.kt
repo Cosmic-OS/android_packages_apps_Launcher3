@@ -230,7 +230,7 @@ private fun Tile(
     Column(
         Modifier
             .width(84.dp)
-            .pressable(0.96f, Role.RadioButton, onClick)
+            .pressable(0.96f, Role.RadioButton, onClick = onClick)
             .semantics(mergeDescendants = true) {
                 selected = active
                 description?.let { contentDescription = it }

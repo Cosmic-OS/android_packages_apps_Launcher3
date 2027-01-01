@@ -67,6 +67,7 @@ import com.android.launcher3.R
 import java.time.LocalDate
 import java.time.format.TextStyle
 import java.util.Locale
+import androidx.compose.foundation.interaction.MutableInteractionSource
 
 /** One built-in widget, filling the space it has on the page. */
 @Composable
@@ -386,12 +387,13 @@ fun SearchBar(modifier: Modifier = Modifier) {
         val narrow = maxWidth < 130.dp
         val roomForLens = maxWidth > 200.dp
         val fill = if (skin.theme.plain) palette.sheet else palette.fill
+        val touch = remember { MutableInteractionSource() }
         Row(
             Modifier
-                .pressable(0.98f) { env.search() }
+                .pressable(1f, touch = touch) { env.search() }
                 .semantics { contentDescription = description }
                 .then(if (narrow) Modifier.size(minOf(maxWidth, maxHeight, 52.dp)) else Modifier.fillMaxWidth().heightIn(max = 50.dp).height(50.dp))
-                .glass(25.dp, palette.sheet, GlassKind.CHIP, skin.look.glass, plain = fill)
+                .glass(25.dp, palette.sheet, GlassKind.CHIP, skin.look.glass, plain = fill, touch = touch)
                 .clip(CircleShape)
                 .padding(start = if (narrow) 0.dp else 16.dp, end = if (narrow) 0.dp else 6.dp),
             verticalAlignment = Alignment.CenterVertically,

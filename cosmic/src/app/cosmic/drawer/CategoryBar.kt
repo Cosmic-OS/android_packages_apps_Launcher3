@@ -77,7 +77,7 @@ class CategoryBar(private val launcher: QuickstepLauncher, private val drawer: C
         val palette = CosmicStore.get(launcher).skin.collectAsState().value.palette
         val ground by animateColorAsState(if (on) palette.accent else palette.accent.copy(alpha = 0f), Springs.effects(), label = "category")
         Box(
-            Modifier.pressable(0.94f, Role.Tab, onClick).semantics { selected = on }
+            Modifier.pressable(0.94f, Role.Tab, onClick = onClick).semantics { selected = on }
                 .fillMaxHeight().widthIn(min = least).clip(CircleShape).background(ground).padding(horizontal = 14.dp),
             contentAlignment = Alignment.Center,
         ) { Label(name, 15.sp, if (on) palette.accent.readable() else palette.ink, weight = FontWeight.Medium) }

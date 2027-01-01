@@ -139,8 +139,8 @@ private fun Modifier.cutTo(height: TextUnit): Modifier = layout { measurable, co
  * A tap with a soft spring. It never takes long presses: on the home screen those belong to the
  * launcher, which uses them to pick a widget up.
  */
-fun Modifier.pressable(scale: Float = 0.96f, role: Role = Role.Button, onClick: () -> Unit): Modifier = composed {
-    val source = remember { MutableInteractionSource() }
+fun Modifier.pressable(scale: Float = 0.96f, role: Role = Role.Button, touch: MutableInteractionSource? = null, onClick: () -> Unit): Modifier = composed {
+    val source = touch ?: remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
     val current by animateFloatAsState(
         targetValue = if (pressed) scale else 1f,

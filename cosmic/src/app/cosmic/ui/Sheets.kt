@@ -88,6 +88,17 @@ import app.cosmic.core.Palette
 import app.cosmic.core.Step
 import com.android.launcher3.R
 import kotlinx.coroutines.delay
+import android.graphics.RectF
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import app.cosmic.glass.KnobGlass
+import kotlin.math.abs
 
 /** Colours for menus and dialogs. */
 @Immutable
@@ -253,11 +264,16 @@ private fun SheetWindow(
 @Composable
 fun SheetSwitch(title: String, checked: Boolean, note: String? = null, onChange: (Boolean) -> Unit) {
     val colors = LocalSheet.current
-    val knob by animateFloatAsState(if (checked) 1f else 0f, tween(160), label = "switch")
+    val knob by animateFloatAsState(if (checked) 1f else 0f, spring(0.75f, 420f), label = "switch")
+    val touch = remember { MutableInteractionSource() }
+    val isPressed by touch.collectIsPressedAsState()
+    // It stays a drop until it has arrived.
+    val clear by animateFloatAsState(if (isPressed || abs(knob - if (checked) 1f else 0f) > 0.04f) 1f else 0f, spring(0.6f, 500f), label = "drop")
+    val glass = remember { KnobGlass() }
     Row(
         Modifier
             .fillMaxWidth()
-            .toggleable(checked, interactionSource = null, indication = null, role = Role.Switch, onValueChange = onChange)
+            .toggleable(checked, interactionSource = touch, indication = null, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -267,14 +283,19 @@ fun SheetSwitch(title: String, checked: Boolean, note: String? = null, onChange:
             note?.let { Label(it, 12.sp, colors.muted, maxLines = 2) }
         }
         Box(
-            Modifier.size(44.dp, 26.dp).clip(CircleShape)
-                .background(if (checked) colors.accent else colors.raised).padding(3.dp),
-        ) {
-            Box(
-                Modifier.graphicsLayer { translationX = knob * 18.dp.toPx() }.size(20.dp).clip(CircleShape)
-                    .background(if (checked) colors.onAccent else colors.muted),
-            )
-        }
+            Modifier.size(52.dp, 30.dp).drawBehind {
+                val share = knob.coerceIn(0f, 1f)
+                val lane = RectF(0f, 0f, size.width, size.height)
+                val track = lerp(colors.raised, colors.accent, share)
+                drawRoundRect(track, cornerRadius = CornerRadius(size.height / 2))
+                val room = RectF(lane).apply { inset(0f, -2.dp.toPx()) }
+                val end = size.height / 2
+                glass.draw(
+                    drawContext.canvas.nativeCanvas, end + (size.width - 2 * end) * share, end, 22.dp.toPx(), lerp(colors.muted, colors.onAccent, share).toArgb(),
+                    clear.coerceIn(0f, 1f), 0f, lane, track.toArgb(), track.toArgb(), 0f, room, density,
+                )
+            },
+        )
     }
 }
 
@@ -403,6 +424,10 @@ fun SheetSlider(name: String, value: Float, track: List<Color>? = null, onDone: 
     val update by rememberUpdatedState(onChange)
     val done by rememberUpdatedState(onDone)
     val thumb = 22.dp
+    val glass = remember { KnobGlass() }
+    var isHeld by remember { mutableStateOf(false) }
+    var isDragged by remember { mutableStateOf(false) }
+    val clear by animateFloatAsState(if (isHeld) 1f else 0f, spring(0.6f, 500f), label = "drop")
     Box(
         Modifier
             .fillMaxWidth()
@@ -418,14 +443,34 @@ fun SheetSlider(name: String, value: Float, track: List<Color>? = null, onDone: 
             }
             .pointerInput(Unit) {
                 val inset = thumb.toPx() / 2
-                detectTapGestures {
+                detectTapGestures(
+                    onPress = {
+                        isHeld = true
+                        // Whoever drags it takes over.
+                        if (tryAwaitRelease() || !isDragged) isHeld = false
+                    },
+                ) {
                     update(((it.x - inset) / (size.width - inset * 2)).coerceIn(0f, 1f))
                     done()
                 }
             }
             .pointerInput(Unit) {
                 val inset = thumb.toPx() / 2
-                detectHorizontalDragGestures(onDragEnd = { done() }) { change, _ ->
+                fun drop() {
+                    isDragged = false
+                    isHeld = false
+                }
+                detectHorizontalDragGestures(
+                    onDragStart = {
+                        isDragged = true
+                        isHeld = true
+                    },
+                    onDragEnd = {
+                        drop()
+                        done()
+                    },
+                    onDragCancel = ::drop,
+                ) { change, _ ->
                     update(((change.position.x - inset) / (size.width - inset * 2)).coerceIn(0f, 1f))
                 }
             }
@@ -443,8 +488,15 @@ fun SheetSlider(name: String, value: Float, track: List<Color>? = null, onDone: 
                 } else {
                     drawRoundRect(Brush.horizontalGradient(track), offset, full, corner)
                 }
-                drawCircle(colors.accent, radius, androidx.compose.ui.geometry.Offset(at, size.height / 2))
-                drawCircle(colors.sheet, radius * 0.45f, androidx.compose.ui.geometry.Offset(at, size.height / 2))
+                val drop = clear.coerceIn(0f, 1f)
+                // On a range of colours the drop has the one it stands on.
+                val here = if (track == null) colors.accent else colourAt(track, value)
+                glass.draw(
+                    drawContext.canvas.nativeCanvas, at, size.height / 2, radius * 2, colors.accent.toArgb(), drop, 0f,
+                    RectF(0f, top, size.width, top + bar), here.toArgb(), (if (track == null) colors.raised else here).toArgb(), at,
+                    RectF(-radius, 0f, size.width + radius, size.height), density,
+                )
+                drawCircle(colors.sheet, radius * 0.45f, androidx.compose.ui.geometry.Offset(at, size.height / 2), alpha = 1f - drop)
             },
     )
 }
@@ -504,4 +556,11 @@ fun SwatchBox(base: Color, accent: Color, active: Boolean, size: Dp = 46.dp) {
     ) {
         Box(Modifier.size(size * 0.32f).clip(CircleShape).background(accent))
     }
+}
+
+/** The colour at [share] of a range of colours. */
+private fun colourAt(track: List<Color>, share: Float): Color {
+    val place = share.coerceIn(0f, 1f) * (track.size - 1)
+    val from = place.toInt().coerceAtMost(track.size - 1)
+    return lerp(track[from], track[minOf(from + 1, track.size - 1)], place - from)
 }
