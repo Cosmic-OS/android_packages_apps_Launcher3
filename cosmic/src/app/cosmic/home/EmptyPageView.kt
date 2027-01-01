@@ -2,8 +2,6 @@ package app.cosmic.home
 
 import android.annotation.SuppressLint
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,13 +10,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
@@ -29,6 +25,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cosmic.core.CosmicSurface
 import app.cosmic.core.LocalSkin
+import app.cosmic.glass.GlassKind
+import app.cosmic.glass.glass
 import app.cosmic.ui.AppPicker
 import app.cosmic.ui.Drawn
 import app.cosmic.ui.Label
@@ -79,9 +77,8 @@ class EmptyPageView(private val launcher: QuickstepLauncher, private val screenI
     private fun Choice(icon: String, name: Int, ink: Color, onClick: () -> Unit) {
         val dark = ink.luminance() > 0.5f
         Row(
-            Modifier.pressable(onClick = onClick).width(206.dp).height(50.dp).clip(CircleShape)
-                .background(if (dark) Color(0xA60A0D14) else Color(0xA6FFFFFF))
-                .border(1.dp, ink.copy(alpha = 0.18f), CircleShape)
+            Modifier.pressable(onClick = onClick).width(206.dp).height(50.dp)
+                .glass(25.dp, LocalSkin.current.palette.sheet, GlassKind.CHIP, LocalSkin.current.look.glass, plain = if (dark) Color(0xA60A0D14) else Color(0xA6FFFFFF))
                 .padding(horizontal = 20.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
