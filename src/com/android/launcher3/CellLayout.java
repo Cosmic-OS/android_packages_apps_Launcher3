@@ -57,6 +57,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.view.ViewCompat;
 
 import app.cosmic.home.DockLayout;
+import app.cosmic.home.ThemePageView;
 import app.cosmic.home.GridCells;
 
 import com.android.app.animation.Interpolators;
@@ -715,6 +716,14 @@ public class CellLayout extends ViewGroup {
         return mDockButton;
     }
 
+    /** Cosmic: what a theme draws between the page and the dock can be touched too. */
+    @Override
+    public boolean pointInView(float localX, float localY, float slop) {
+        return super.pointInView(localX, localY, slop) || (mThemePage != null
+                && localX >= mThemePage.getLeft() && localX < mThemePage.getRight()
+                && localY >= mThemePage.getTop() && localY < mThemePage.getBottom());
+    }
+
     void onIconsAlphaChanged(float alpha) {
         if (mThemePage != null) mThemePage.setAlpha(alpha);
     }
@@ -1149,11 +1158,16 @@ public class CellLayout extends ViewGroup {
                 MeasureSpec.makeMeasureSpec(newWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(newHeight, MeasureSpec.EXACTLY));
 
-        for (View under : new View[] {mCosmicPrompt, mThemePage}) {
-            if (under == null) continue;
-            under.measure(
+        if (mCosmicPrompt != null) {
+            mCosmicPrompt.measure(
                     MeasureSpec.makeMeasureSpec(newWidth, MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(newHeight, MeasureSpec.EXACTLY));
+        }
+        if (mThemePage != null) {
+            mThemePage.measure(
+                    MeasureSpec.makeMeasureSpec(newWidth, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(
+                            newHeight + ThemePageView.reachOf(this), MeasureSpec.EXACTLY));
         }
         if (mDock != null && mDockButton != null) {
             mDockButton.measure(
@@ -1191,7 +1205,9 @@ public class CellLayout extends ViewGroup {
 
         mShortcutsAndWidgets.layout(left, top, right, bottom);
         if (mCosmicPrompt != null) mCosmicPrompt.layout(left, top, right, bottom);
-        if (mThemePage != null) mThemePage.layout(left, top, right, bottom);
+        if (mThemePage != null) {
+            mThemePage.layout(left, top, right, bottom + ThemePageView.reachOf(this));
+        }
         if (mDock != null && mDockButton != null) {
             Rect place = mDock.getButton();
             mDockButton.layout(left + place.left, top + place.top, left + place.right, top + place.bottom);

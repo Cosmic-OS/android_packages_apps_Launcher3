@@ -10,6 +10,8 @@ import app.cosmic.ui.ScreenPlace
 import app.cosmic.ui.LocalScreen
 import androidx.compose.ui.unit.IntOffset
 import android.view.View
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.platform.LocalDensity
 import android.annotation.SuppressLint
 import android.content.Context
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -90,7 +92,8 @@ class ThemePageView(context: Context, private val index: Int) : AbstractComposeV
         val skin = LocalSkin.current
         if (skin.theme.plain) return@CosmicSurface
         val shadow = if (skin.overPicture && skin.palette.dark) PictureShadow else null
-        Box(Modifier.fillMaxSize()) {
+        // Things are where they would be if the view ended with the page.
+        Box(Modifier.fillMaxSize().padding(bottom = with(LocalDensity.current) { reachOf(parent as View).toDp() })) {
             if (index == 0) {
                 Box(Modifier.fillMaxSize()) {
                     skin.taken.forEach { Box(Modifier.inside(it).held(null)) }
@@ -150,5 +153,13 @@ class ThemePageView(context: Context, private val index: Int) : AbstractComposeV
 
     companion object {
         const val HOLD_MS = 430L
+
+        /** How far there is nothing but the theme below [page], down to the dock. */
+        @JvmStatic
+        fun reachOf(page: View): Int {
+            val profile = page.context.launcher.deviceProfile
+            if (profile.cosmicDock == null || profile.cosmicDock?.rail == true || profile.deviceProperties.isLandscape) return 0
+            return (profile.workspaceProfile.workspacePadding.bottom + page.paddingBottom - profile.hotseatProfile.barSizePx).coerceAtLeast(0)
+        }
     }
 }
