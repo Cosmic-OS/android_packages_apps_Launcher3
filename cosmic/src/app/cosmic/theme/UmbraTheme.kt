@@ -99,7 +99,7 @@ object UmbraTheme : CosmicTheme {
     override val sky = listOf(
         SkyLayer { motion, skin ->
             wash(rgb(0x050204), rgb(0x050204))
-            place(Scenery.of("sun/back"), motion, down = low(motion), filter = Dyes.turn(palettes.first().accent, skin.palette.accent))
+            place(Scenery.of("sun/back", LockScene.Life.BURN), motion, down = low(motion), filter = Dyes.turn(palettes.first().accent, skin.palette.accent))
         },
         SkyLayer(centrepiece = true) { motion, skin ->
             place(Scenery.of("sun/front", LockScene.Life.BOIL), motion, down = low(motion), filter = Dyes.turn(palettes.first().accent, skin.palette.accent))
@@ -109,10 +109,11 @@ object UmbraTheme : CosmicTheme {
 
     /** A flare that goes over the edge of the sun once an hour. While the phone charges, the corona grows with the battery. */
     private fun DrawScope.flare(motion: SkyMotion, accent: Color) {
-        val by = ARRIVED * motion.zoom
-        val wide = size.width * by
-        val centre = Offset(size.width / 2 - motion.page * 0.045f * size.width, size.height / 2 + (0.485f - 0.5f) * size.height * by + 0.8f * wide + low(motion) * size.height)
-        val radius = 0.8f * wide
+        val sun = Scenery.of("sun/back", LockScene.Life.BURN)?.image ?: return
+        // The picture fills the page and is cut where that has another shape, so the sun is as large as the picture is.
+        val by = ARRIVED * motion.zoom * maxOf(size.width / sun.width, size.height / sun.height)
+        val radius = 0.8f * sun.width * by
+        val centre = Offset(size.width / 2 - motion.page * 0.045f * size.width, size.height / 2 + (0.485f - 0.5f) * sun.height * by + radius + low(motion) * size.height)
         if (motion.charge > 0f) {
             val far = 1.34f
             drawCircle(
