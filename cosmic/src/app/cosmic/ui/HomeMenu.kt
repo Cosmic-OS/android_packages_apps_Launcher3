@@ -1,11 +1,11 @@
 package app.cosmic.ui
 
+import app.cosmic.glass.GlassKind
 import app.cosmic.glass.glass
 import android.content.Intent
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -32,7 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -47,6 +45,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
+import app.cosmic.settings.HomeSettings
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.coerceIn
@@ -106,9 +105,9 @@ object HomeMenu {
             Entry("pages", R.string.cosmic_menu_pages, R.string.cosmic_menu_pages_note) { PagesOverview.show(launcher) },
         )
         return (if (home.edits.isLocked) emptyList() else editing) + listOf(
-            Entry("star", R.string.cosmic_menu_icons, R.string.cosmic_menu_icons_note) { open(CosmicSheet.Customise(CosmicSheet.Customise.ICONS)) },
             Entry("world", R.string.cosmic_themes, R.string.cosmic_menu_themes_note) { ThemeRing.show(launcher) },
             Entry("tune", R.string.cosmic_customise, R.string.cosmic_menu_customise_note) { open(CosmicSheet.Customise()) },
+            Entry("gear", R.string.cosmic_menu_settings, R.string.cosmic_menu_settings_note) { HomeSettings.home(launcher) },
         )
     }
 
@@ -142,7 +141,7 @@ object HomeMenu {
                         alpha = shown().coerceIn(0f, 1f)
                         translationY = (1 - shown()) * 40.dp.toPx()
                     }
-                    .width(256.dp).clip(RoundedCornerShape(26.dp)).background(colors.sheet).padding(8.dp),
+                    .width(256.dp).glass(26.dp, colors.sheet, GlassKind.SHEET).padding(8.dp),
             ) {
                 all.forEach { entry ->
                     Row(

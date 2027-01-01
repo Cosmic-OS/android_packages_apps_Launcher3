@@ -37,9 +37,6 @@
     <string name="cosmic_part_accent">Accent</string>
     <string name="cosmic_part_text">Text</string>
     <string name="cosmic_part_background">Background</string>
-    <string name="cosmic_hue">Hue</string>
-    <string name="cosmic_saturation">Saturation</string>
-    <string name="cosmic_brightness">Brightness</string>
     <string name="cosmic_reset_colours">Reset colours</string>
     <string name="cosmic_low_contrast">Text may be hard to read on this background.</string>
 
@@ -141,7 +138,7 @@
     <string name="cosmic_menu_pages">Pages</string>
     <string name="cosmic_menu_pages_note">Add, move or remove</string>
     <string name="cosmic_menu_themes_note">Travel to another</string>
-    <string name="cosmic_menu_customise_note">Looks, dock and settings</string>
+    <string name="cosmic_menu_customise_note">Colours, letters, icons and dock</string>
     <string name="cosmic_menu_style">Hold menu</string>
     <string name="cosmic_menu_ring">Ring</string>
     <string name="cosmic_menu_list">List</string>
@@ -194,7 +191,6 @@
 
     <!-- Icons -->
     <string name="cosmic_tab_icons">Icons</string>
-    <string name="cosmic_tab_parts">Widgets</string>
     <string name="cosmic_change_icon">Change icon or name</string>
     <string name="cosmic_icon_name">Name</string>
     <string name="cosmic_icon_style">Style</string>
@@ -226,7 +222,6 @@
     <string name="cosmic_group_tools">Tools</string>
 
     <string name="cosmic_set_columns">Columns</string>
-    <string name="cosmic_set_grid_note">What no longer fits moves to the next free place</string>
     <string name="cosmic_set_lock">Lock the layout</string>
     <string name="cosmic_set_lock_note">Nothing can be moved, added or removed by accident</string>
     <string name="cosmic_set_list">List</string>
@@ -245,11 +240,7 @@
     <string name="cosmic_category_name">Name</string>
     <string name="cosmic_category_new">New category</string>
     <string name="cosmic_category_add">Add a category</string>
-    <string name="cosmic_category_removed">%1$s is gone. Its apps are still in All</string>
     <string name="cosmic_categories_intro">Apps are sorted on this phone. Tap a category to rename it or move apps into it. What you move stays where you put it.</string>
-    <string name="cosmic_move_up">Move %1$s up</string>
-    <string name="cosmic_move_down">Move %1$s down</string>
-    <string name="cosmic_remove_named">Remove %1$s</string>
     <string name="cosmic_drawer_to_home">Add to home</string>
     <string name="cosmic_drawer_to_dock">Add to dock</string>
     <string name="cosmic_drawer_category">Change category</string>
@@ -290,7 +281,6 @@
     <string name="cosmic_set_work_tab">Tab for work apps</string>
     <string name="cosmic_set_work_tab_note">Otherwise they are listed with your own</string>
     <string name="cosmic_set_work_search">Find work apps in search</string>
-    <string name="cosmic_set_drawer_more">More</string>
     <string name="cosmic_set_keep_place">Open where I left it</string>
     <string name="cosmic_set_cat_show">Show categories in the drawer</string>
     <string name="cosmic_set_cat_show_note">A row you can swipe through</string>
@@ -476,8 +466,6 @@
     <string name="cosmic_mark_cygnus_note">They fall in when you open them</string>
     <string name="cosmic_mark_olympus">Each ridge is a day</string>
     <string name="cosmic_mark_olympus_note">Pull one down for the next</string>
-    <string name="cosmic_tab_theme">Theme</string>
-    <string name="cosmic_tab_look">Look</string>
     <!-- Icon packs -->
     <string name="cosmic_pack_launchpad">Halley</string>
     <string name="cosmic_pack_lyra">Nebula</string>
@@ -488,18 +476,12 @@
     <string name="cosmic_pack_cygnus">Accretion</string>
     <string name="cosmic_pack_olympus">Carved</string>
     <!-- Last tab of Customise: grid, app drawer, notification dots -->
-    <string name="cosmic_tab_more">More</string>
     <string name="cosmic_set_home_grid">Home screen grid</string>
     <!-- Columns by rows -->
     <string name="cosmic_set_grid_of" translatable="false">%1$d×%2$d</string>
-    <string name="cosmic_letters_theme">Theme letters</string>
-    <string name="cosmic_letters_plain">Plain letters</string>
     <string name="cosmic_sky_home">Sky on home</string>
     <string name="cosmic_sky_lock">On lock</string>
     <string name="cosmic_sky_both">On both</string>
-    <string name="cosmic_full_movement">Full movement</string>
-    <string name="cosmic_calm">Calm</string>
-    <string name="cosmic_still">Still</string>
     <string name="cosmic_drawer_own">Own icons</string>
     <string name="cosmic_drawer_same">Same as home</string>
     <string name="cosmic_dock_of">%1$s’s dock</string>
@@ -507,6 +489,23 @@
     <string name="cosmic_dock_change">Change apps</string>
     <string name="cosmic_dock_stays">These apps stay in every theme. Only the shape of the dock changes.</string>
     <string name="cosmic_dock_take_out">Take %1$s out of the dock</string>
-    <string name="cosmic_menu_icons">Icons</string>
-    <string name="cosmic_menu_icons_note">Themes and packs</string>
+    <string name="cosmic_tab_colour">Colour</string>
+    <string name="cosmic_tab_letters">Letters</string>
+    <string name="cosmic_tab_page">Page</string>
+    <string name="cosmic_menu_settings">Settings</string>
+    <string name="cosmic_menu_settings_note">Grid, app drawer and more</string>
+    <string name="cosmic_home_settings">Home screen</string>
+    <string name="cosmic_home_settings_line">How your home screen is laid out and what it does</string>
+    <string name="cosmic_drawer_settings_line">Layout, icons, categories and hidden apps</string>
+    <string name="cosmic_home_look">Look</string>
+    <string name="cosmic_home_layout">Layout</string>
+    <string name="cosmic_home_touch">Touch and pages</string>
+    <string name="cosmic_set_layout">Show apps as</string>
+    <string name="cosmic_set_icon_look">Icon style</string>
+    <string name="cosmic_set_drawer_apps">Categories and apps</string>
+    <string name="cosmic_set_hidden_note">They stay installed, but the drawer and its search leave them out</string>
+    <string name="cosmic_category_up">Move up</string>
+    <string name="cosmic_category_down">Move down</string>
+    <string name="cosmic_category_remove">Remove this category</string>
+    <string name="cosmic_category_remove_note">Its apps stay in the drawer</string>
 </resources>

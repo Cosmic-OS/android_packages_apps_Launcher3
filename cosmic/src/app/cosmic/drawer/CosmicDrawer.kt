@@ -29,6 +29,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import app.cosmic.core.CosmicStore
+import app.cosmic.settings.HomeSettings
 import app.cosmic.core.IconChoice
 import app.cosmic.home.HomeIcons
 import app.cosmic.ui.readable
@@ -335,11 +336,10 @@ class CosmicDrawer private constructor(
             setBackgroundResource(launcher.obtainStyledAttributes(intArrayOf(android.R.attr.selectableItemBackgroundBorderless)).run {
                 getResourceId(0, 0).also { recycle() }
             })
-            setOnClickListener { DrawerSettings.show(launcher) }
+            setOnClickListener { HomeSettings.drawer(launcher) }
         }
         // Easy to hit, without making the field any taller.
         field.addView(dots, LinearLayout.LayoutParams(size, size).apply { setMargins(0, -size / 4, 0, -size / 4) })
-        hasMenu = true
     }
 
     /** Glass for the search field, whose text goes along with it. */
@@ -422,10 +422,6 @@ class CosmicDrawer private constructor(
                 .firstNotNullOfOrNull { it as? QuickstepLauncher } ?: return null
             return CosmicDrawer(appsView, launcher).also { it.attach() }
         }
-
-        /** Whether the drawer has a menu of its own. Without one its settings are in Customise. */
-        var hasMenu = false
-            private set
 
         fun rowOf(context: Context): String = CosmicStore.get(context).state.value.drawer.row
             ?: if (layoutOf(context) in OWN_VIEWS) DrawerLook.ROW_NONE else DrawerLook.ROW_SUGGESTED

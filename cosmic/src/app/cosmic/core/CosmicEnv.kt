@@ -41,10 +41,7 @@ sealed interface CosmicSheet {
     data class Customise(val tab: String = "") : CosmicSheet {
         companion object {
             const val ICONS = "icons"
-            const val DOCK = "dock"
             const val PARTS = "parts"
-            const val LOOK = "look"
-            const val MORE = "more"
         }
     }
 

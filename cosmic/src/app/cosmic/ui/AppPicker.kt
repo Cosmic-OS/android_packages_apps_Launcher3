@@ -1,7 +1,5 @@
 package app.cosmic.ui
 
-import androidx.compose.runtime.collectAsState
-import app.cosmic.base.CosmicPrefs
 import app.cosmic.base.toComponentKey
 import com.android.launcher3.allapps.AllAppsStore
 import androidx.compose.runtime.DisposableEffect
@@ -64,20 +62,6 @@ object AppPicker {
                 AppGrid(launcher, Modifier.heightIn(max = 440.dp), carry = true) { app ->
                     overlay.close(true)
                     launcher.cosmicHome.edits.add(app)
-                }
-            }
-        }
-    }
-
-    /** Chooses which apps the drawer leaves out. */
-    fun showHidden(launcher: QuickstepLauncher) {
-        val prefs = CosmicPrefs.getInstance(launcher)
-        CosmicOverlay.show(launcher, NAME) { overlay, shown ->
-            OverlaySheet(overlay, shown, stringResource(R.string.cosmic_set_hidden)) {
-                val hidden by prefs.hiddenApps.get().collectAsState(prefs.hiddenApps.firstCached())
-                AppGrid(launcher, Modifier.heightIn(max = 440.dp), all = true, chosen = { app -> "".takeIf { app.toComponentKey().toString() in hidden } }) { app ->
-                    val key = app.toComponentKey().toString()
-                    prefs.hiddenApps.setBlocking(if (key in hidden) hidden - key else hidden + key)
                 }
             }
         }

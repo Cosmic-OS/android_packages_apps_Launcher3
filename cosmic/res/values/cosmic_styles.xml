@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The launcher's settings look like those of the phone. Their dialogs are of glass, like those of the system. -->
+    <style name="CosmicPages" parent="Theme.SubSettingsBase.Expressive">
+        <item name="alertDialogTheme">@style/CosmicPages.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/CosmicPages.DeviceDefault.AlertDialog</item>
+    </style>
+
+    <!-- Laid over a theme that has other dialogs -->
+    <style name="CosmicPageDialogs" parent="">
+        <item name="alertDialogTheme">@style/CosmicPages.AlertDialog</item>
+        <item name="android:alertDialogTheme">@style/CosmicPages.DeviceDefault.AlertDialog</item>
+    </style>
+
+    <style name="CosmicPages.AlertDialog" parent="Theme.AlertDialog.SettingsLib.Expressive">
+        <item name="android:windowBackground">@*android:drawable/dialog_background_glass</item>
+        <item name="android:dialogCornerRadius">@*android:dimen/config_dialogCornerRadius</item>
+    </style>
+
+    <style name="CosmicPages.DeviceDefault.AlertDialog" parent="Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive">
+        <item name="android:windowBackground">@*android:drawable/dialog_background_glass</item>
+    </style>
+</resources>

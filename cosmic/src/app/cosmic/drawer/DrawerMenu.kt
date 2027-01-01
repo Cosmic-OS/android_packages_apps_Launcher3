@@ -45,7 +45,7 @@ object DrawerMenu {
             if (edits.isInDock(app)) edits.say(launcher.getString(R.string.cosmic_already_in_dock, edits.nameOf(app))) else edits.toggleInDock(app)
         },
         entry(R.drawable.cosmic_ic_star, R.string.cosmic_drawer_favourite) { launcher, app ->
-            val isIn = DrawerSettings.toggleFavourite(launcher, Categories.keyOf(app))
+            val isIn = Favourites.toggle(launcher, Categories.keyOf(app))
             val edits = launcher.cosmicHome.edits
             edits.say(launcher.getString(if (isIn) R.string.cosmic_favourite_added else R.string.cosmic_favourite_removed, edits.nameOf(app)))
         },

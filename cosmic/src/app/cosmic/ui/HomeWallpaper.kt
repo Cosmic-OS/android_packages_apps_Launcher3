@@ -186,7 +186,7 @@ fun Stage(env: CosmicEnv) {
     LaunchedEffect(open) { step.animateTo(if (open) 1f else 0f, Springs.spatial()) }
     val nav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        val room = maxHeight - GlassSheetGap - GlassSheetFrame - 212.dp - nav
+        val room = maxHeight - GlassSheetGap - GlassSheetFrame - CustomiseRoom - nav
         val size = min(0.56f, (room - TOP) / maxHeight)
         val lift = 0.5f - (room + TOP) / 2 / maxHeight
         LaunchedEffect(size, lift) {

@@ -210,9 +210,20 @@
             android:icon="@drawable/ic_setting"
             android:theme="@style/HomeSettings.Theme"
             android:exported="true"
+            android:autoRemoveFromRecents="true" />
+
+        <!-- Cosmic: the settings of the home screen and the app drawer, which Galaxy opens too -->
+        <activity
+            android:name="app.cosmic.settings.HomeSettings"
+            android:label="@string/cosmic_home_settings"
+            android:icon="@drawable/ic_setting"
+            android:theme="@style/CosmicPages"
+            android:exported="true"
             android:autoRemoveFromRecents="true">
             <intent-filter>
                 <action android:name="android.intent.action.APPLICATION_PREFERENCES" />
+                <action android:name="com.cosmic.launcher.HOME_SETTINGS" />
+                <action android:name="com.cosmic.launcher.DRAWER_SETTINGS" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
