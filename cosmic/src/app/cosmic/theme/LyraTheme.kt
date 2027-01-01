@@ -163,7 +163,8 @@ private fun LyraClock() {
         Column(Modifier.shrinkToFit(), horizontalAlignment = Alignment.CenterHorizontally) {
             greeting(now)?.let { Label(it, 17.sp * grow, palette.muted, font = display, tracking = 0.03.em) }
             DateLine(now, grow)
-            Numerals(176f * grow, Modifier.padding(top = 6.dp, bottom = 34.dp))
+            // A 6 or an 8 stands higher than the others.
+            Numerals(176f * grow, Modifier.padding(top = 22.dp, bottom = 34.dp))
             val report = (weather as? WeatherState.Ready)?.report
             Row(
                 Modifier.pressable { env.sheet = CosmicSheet.WeatherPlace }.padding(6.dp),
