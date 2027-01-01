@@ -44,6 +44,9 @@ import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
+/** The setup wizard of the phone, which shows its sky as the wallpaper until the phone is set up. */
+private const val WIZARD = "com.cosmic.setupwizard"
+
 /**
  * Sits behind the launcher's pages: draws the active theme's background and hosts Cosmic's menus.
  * Also passes theme changes on to the launcher's own views, see [CosmicHome].
@@ -106,7 +109,11 @@ class CosmicHomeView @JvmOverloads constructor(
     private suspend fun followPhoneWallpaper(launcher: QuickstepLauncher) = launcher.repeatOnLifecycle(Lifecycle.State.RESUMED) {
         val prefs = CosmicPrefs.getInstance(launcher)
         val now = withContext(Dispatchers.IO) {
-            runCatching { WallpaperManager.getInstance(launcher).getWallpaperId(WallpaperManager.FLAG_SYSTEM) }.getOrDefault(0)
+            runCatching {
+                val wallpaper = WallpaperManager.getInstance(launcher)
+                // The sky of the setup is still there, and goes by itself. Nobody has chosen what comes after it.
+                if (wallpaper.wallpaperInfo?.packageName == WIZARD) 0 else wallpaper.getWallpaperId(WallpaperManager.FLAG_SYSTEM)
+            }.getOrDefault(0)
         }
         val before = prefs.phoneWallpaper
         if (now == before) return@repeatOnLifecycle
