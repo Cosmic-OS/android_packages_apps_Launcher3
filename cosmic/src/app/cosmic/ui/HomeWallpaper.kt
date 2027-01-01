@@ -24,6 +24,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.animation.core.Animatable
 import android.view.View
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.cosmic.glass.keepFor
 import app.cosmic.sky.LivingSky
 import androidx.lifecycle.Lifecycle
@@ -45,6 +46,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -118,6 +120,8 @@ fun HomeWallpaper() {
         LaunchedEffect(lifecycle, moves) {
             if (moves) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { env.sky.run() }
         }
+        val focused = LocalWindowInfo.current.isWindowFocused
+        SideEffect { env.sky.covered = !focused }
         val now by rememberNow()
         LaunchedEffect(now) {
             env.sky.refresh()

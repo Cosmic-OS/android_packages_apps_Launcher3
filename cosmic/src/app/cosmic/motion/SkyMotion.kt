@@ -126,6 +126,9 @@ class SkyMotion(private val context: Context) {
 
     private val springs get() = acts.values.flatMap { it.springs }
 
+    /** Whether something has come over the home screen, such as the notifications. Nobody sees it drift then. */
+    var covered = false
+
     private var energy = 0f
     private var movement = Movement.FULL
     private var resting = false
@@ -179,11 +182,11 @@ class SkyMotion(private val context: Context) {
             while (busy || energy >= REST) {
                 withFrameNanos { now ->
                     val seconds = ((now - last) / 1e9f).coerceIn(0f, 0.05f)
-                    // Drifting alone looks the same at half the pace of the screen.
-                    if (!busy && seconds < 0.012f) return@withFrameNanos
+                    // Drifting alone looks the same with half as many pictures.
+                    if (!busy && seconds < 0.03f) return@withFrameNanos
                     last = now
                     val drift = if (movement == Movement.STILL || resting) 0f else if (movement == Movement.CALM) 0.4f else 1f
-                    time += seconds * minOf(energy, 1.6f) * drift
+                    if (!covered) time += seconds * minOf(energy, 1.6f) * drift
                     energy *= 1f - seconds * (if (drift == 0f) 4f else FADE)
                     busy = arriving.step(seconds)
                     rezoom()
