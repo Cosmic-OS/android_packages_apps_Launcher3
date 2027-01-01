@@ -45,6 +45,8 @@ import com.android.launcher3.R;
 import com.android.launcher3.compat.AccessibilityManagerCompat;
 import com.android.launcher3.dragndrop.DragLayer;
 
+import app.cosmic.ui.IconMenu;
+
 /**
  * A toast-like UI at the bottom of the screen with a label, button action, and dismiss action.
  */
@@ -149,11 +151,17 @@ public class Snackbar extends AbstractFloatingView {
         snackbar.setElevation(res.getDimension(R.dimen.snackbar_elevation));
         int padding = res.getDimensionPixelSize(R.dimen.snackbar_padding);
         snackbar.setPadding(padding, padding, padding, padding);
-        // Cosmic: a white pill, readable over any wallpaper.
-        GradientDrawable pill = new GradientDrawable();
-        pill.setColor(Color.WHITE);
-        pill.setCornerRadius(res.getDimension(R.dimen.snackbar_height));
-        snackbar.setBackground(pill);
+        // Cosmic: a pill of the theme's glass, or a white one where there is no theme.
+        TextView label = snackbar.findViewById(R.id.label);
+        TextView action = snackbar.findViewById(R.id.action);
+        if (!IconMenu.styleMessage(snackbar, label, action)) {
+            GradientDrawable pill = new GradientDrawable();
+            pill.setColor(Color.WHITE);
+            pill.setCornerRadius(res.getDimension(R.dimen.snackbar_height));
+            snackbar.setBackground(pill);
+            label.setTextColor(0xFF111111);
+            action.setTextColor(0xFF1F5FAE);
+        }
 
         snackbar.mIsOpen = true;
         BaseDragLayer dragLayer = activity.getDragLayer();
@@ -182,8 +190,6 @@ public class Snackbar extends AbstractFloatingView {
 
         TextView labelView = snackbar.findViewById(R.id.label);
         labelView.setText(labelString);
-        labelView.setTextColor(0xFF111111);
-        ((TextView) snackbar.findViewById(R.id.action)).setTextColor(0xFF1F5FAE);
 
         Button actionView = snackbar.findViewById(R.id.action);
         float actionWidth;

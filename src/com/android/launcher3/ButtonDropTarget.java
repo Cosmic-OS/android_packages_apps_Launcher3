@@ -118,7 +118,7 @@ public abstract class ButtonDropTarget extends TextView
         super.onFinishInflate();
         mText = getText();
         setContentDescription(mText);
-        // Cosmic: a white pill that turns red.
+        // Cosmic: a pill of glass that turns red.
         CosmicHome.styleDropTarget(this);
     }
 
@@ -215,6 +215,11 @@ public abstract class ButtonDropTarget extends TextView
             mActive = supportsDrop(dragObject.dragInfo);
         }
         setVisibility(mActive ? View.VISIBLE : View.GONE);
+        // Cosmic: the theme may be another one since the last time.
+        if (mActive) {
+            CosmicHome.styleDropTarget(this);
+            if (mDrawable != null) mDrawable.setTintList(getTextColors());
+        }
 
         mAccessibleDrag = options.isAccessibleDrag;
         setOnClickListener(mAccessibleDrag ? this : null);

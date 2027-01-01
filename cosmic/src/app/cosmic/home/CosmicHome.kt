@@ -16,6 +16,7 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
 import android.view.View
 import android.widget.TextView
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import app.cosmic.core.CosmicSheet
@@ -25,6 +26,7 @@ import app.cosmic.core.DockStyle
 import app.cosmic.core.Skin
 import app.cosmic.core.ThemePages
 import app.cosmic.core.WallpaperKind
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import app.cosmic.base.launcher
 import app.cosmic.base.CosmicPrefs
@@ -204,6 +206,7 @@ object CosmicHome {
         return IconTint(skin.theme.iconInk(skin.palette).toArgb(), solid)
     }
 
+    /** A pill of the theme's glass that turns red, or a white one where there is no theme. */
     @JvmStatic
     fun styleDropTarget(button: TextView) {
         val corner = 99 * button.resources.displayMetrics.density
@@ -211,12 +214,15 @@ object CosmicHome {
             setColor(color)
             cornerRadius = corner
         }
+        val red = 0xFFC0271F.toInt()
         val chosen = intArrayOf(android.R.attr.state_selected)
         button.background = StateListDrawable().apply {
-            addState(chosen, pill(0xFFC0271F.toInt()))
-            addState(intArrayOf(), pill(0xFFFFFFFF.toInt()))
+            addState(chosen, IconMenu.pill(button, Color(red)) ?: pill(red))
+            addState(intArrayOf(), IconMenu.pill(button) ?: pill(0xFFFFFFFF.toInt()))
         }
-        button.setTextColor(ColorStateList(arrayOf(chosen, intArrayOf()), intArrayOf(0xFFFFFFFF.toInt(), 0xFF14181D.toInt())))
+        val ink = IconMenu.ink(button.context) ?: 0xFF14181D.toInt()
+        button.setTextColor(ColorStateList(arrayOf(chosen, intArrayOf()), intArrayOf(0xFFFFFFFF.toInt(), ink)))
+        button.compoundDrawableTintList = button.textColors
     }
 
     private val Context.edits: HomeEdits get() = launcher.cosmicHome.edits

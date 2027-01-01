@@ -1,8 +1,10 @@
 package app.cosmic.ui
 
 import android.content.Context
+import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.View
+import android.widget.TextView
 import androidx.annotation.ColorRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
@@ -21,6 +23,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.res.ResourcesCompat
 import app.cosmic.base.launcher
 import app.cosmic.core.CosmicSurface
 import app.cosmic.core.Jost
@@ -66,6 +69,35 @@ object IconMenu {
     /** What is written on it. */
     fun ink(context: Context): Int? = env(context)?.let { SheetColors.onGlass(it.store.skin.value.palette).ink.toArgb() }
 
+    /** A pill of the same glass, or one full of [colour]. */
+    fun pill(view: View, colour: Color? = null): Drawable? {
+        val env = env(view.context) ?: return null
+        val skin = env.store.skin.value
+        val backdrop = env.backdrop.takeIf { skin.wallpaper != WallpaperKind.PHONE }
+        val kind = if (colour != null) GlassKind.CHOSEN else GlassKind.SHEET
+        return GlassDrawable(view, { backdrop }, colour ?: SheetColors.onGlass(skin.palette).sheet, 99.dp, kind, thickness = skin.look.glass)
+    }
+
+    /** The launcher's message at the bottom of the screen. False where there is no theme. */
+    @JvmStatic
+    fun styleMessage(bar: View, label: TextView, action: TextView): Boolean {
+        val env = env(bar.context) ?: return false
+        val colors = SheetColors.onGlass(env.store.skin.value.palette)
+        bar.background = pill(bar)
+        bar.elevation = 0f
+        val letters = ResourcesCompat.getFont(bar.context, R.font.cosmic_jost)
+        label.typeface = letters
+        label.setTextColor(colors.ink.toArgb())
+        action.typeface = Typeface.create(letters, 600, false)
+        action.setTextColor((if (contrast(colors.accent, colors.sheet) < 3f) colors.ink else colors.accent).toArgb())
+        return true
+    }
+
+    private fun contrast(one: Color, other: Color): Float {
+        val (dark, light) = listOf(one.luminance(), other.luminance()).sorted()
+        return (light + 0.05f) / (dark + 0.05f)
+    }
+
     /** One pane of glass for each group of entries, or null where there is no theme. */
     @Composable
     fun pane(): Modifier? {
@@ -92,8 +124,7 @@ object IconMenu {
     @Composable
     fun drawing(@ColorRes id: Int): Color {
         val colors = LocalLook.current ?: return colorResource(id)
-        val (dark, light) = listOf(colors.accent.luminance(), colors.sheet.luminance()).sorted()
-        return if ((light + 0.05f) / (dark + 0.05f) < 3f) colors.ink else colors.accent
+        return if (contrast(colors.accent, colors.sheet) < 3f) colors.ink else colors.accent
     }
 
     /** The font of our other menus. */

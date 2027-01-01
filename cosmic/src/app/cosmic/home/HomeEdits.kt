@@ -15,12 +15,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.res.ResourcesCompat
 import androidx.lifecycle.lifecycleScope
 import app.cosmic.core.Look
 import app.cosmic.core.ThemePages
 import app.cosmic.core.ThemePart
 import app.cosmic.ui.AppPicker
 import app.cosmic.ui.CosmicOverlay
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.uioverrides.QuickstepLauncher
 import app.cosmic.base.CosmicPrefs
 import com.android.launcher3.CellLayout
@@ -160,11 +162,12 @@ class HomeEdits(private val launcher: QuickstepLauncher) : DragController.DragLi
         val dp = launcher.resources.displayMetrics.density
         noRoom = TextView(launcher).apply {
             setText(R.string.cosmic_no_room_here)
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(IconMenu.ink(launcher) ?: 0xFFFFFFFF.toInt())
+            typeface = ResourcesCompat.getFont(launcher, R.font.cosmic_jost)
             textSize = 14.5f
             gravity = Gravity.CENTER
             setPadding((16 * dp).toInt(), (9 * dp).toInt(), (16 * dp).toInt(), (9 * dp).toInt())
-            background = GradientDrawable().apply {
+            background = IconMenu.pill(this) ?: GradientDrawable().apply {
                 setColor(0xE614181D.toInt())
                 cornerRadius = 18 * dp
             }
