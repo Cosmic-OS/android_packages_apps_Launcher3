@@ -21,6 +21,7 @@ import android.graphics.Rect
 import android.util.AttributeSet
 import android.util.FloatProperty
 import android.widget.Button
+import app.cosmic.ui.IconMenu
 import com.android.launcher3.R
 import com.android.launcher3.util.KFloatProperty
 import com.android.launcher3.util.MultiPropertyDelegate
@@ -134,6 +135,12 @@ constructor(
                     BorderAnimator.DEFAULT_BORDER_COLOR,
                 ),
         )
+
+    // Cosmic: glass of the theme
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        if (isVisible) IconMenu.styleButton(this)
+    }
 
     private fun getBorderBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)

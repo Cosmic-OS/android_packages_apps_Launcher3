@@ -27,9 +27,11 @@ import android.view.View.OnClickListener;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 
+import android.widget.TextView;
 import androidx.annotation.IntDef;
 import androidx.annotation.Nullable;
 
+import app.cosmic.ui.IconMenu;
 import com.android.launcher3.DeviceProfile;
 import com.android.launcher3.Insettable;
 import com.android.launcher3.R;
@@ -178,6 +180,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      */
     public void setCallbacks(T callbacks) {
         mCallbacks = callbacks;
+        wearTheme();
+    }
+
+    /** Cosmic: the button is glass of the theme, which may be another one than the last time. */
+    private void wearTheme() {
+        if (findViewById(R.id.action_screenshot) instanceof TextView button) {
+            IconMenu.styleButton(button);
+        }
     }
 
     @Override
@@ -228,6 +238,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
         } else {
             mDisabledFlags &= ~disabledFlags;
         }
+        wearTheme();
         boolean isEnabled = (mDisabledFlags & ~DISABLED_ROTATED) == 0;
         LayoutUtils.setViewEnabled(this, isEnabled);
     }

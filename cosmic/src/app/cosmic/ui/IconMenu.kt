@@ -1,6 +1,7 @@
 package app.cosmic.ui
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Typeface
 import android.graphics.drawable.Drawable
 import android.view.View
@@ -24,6 +25,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.graphics.ColorUtils
 import app.cosmic.base.launcher
 import app.cosmic.core.CosmicSurface
 import app.cosmic.core.Jost
@@ -76,6 +78,23 @@ object IconMenu {
         val backdrop = env.backdrop.takeIf { skin.wallpaper != WallpaperKind.PHONE }
         val kind = if (colour != null) GlassKind.CHOSEN else GlassKind.SHEET
         return GlassDrawable(view, { backdrop }, colour ?: SheetColors.onGlass(skin.palette).sheet, 99.dp, kind, thickness = skin.look.glass)
+    }
+
+    /** A button of the launcher's own that stands on the sky, as the ones of recents. It is left alone where there is no theme. */
+    @JvmStatic
+    fun styleButton(button: TextView) {
+        val env = env(button.context) ?: return
+        val skin = env.store.skin.value
+        if (button.tag === skin) return
+        button.tag = skin
+        val colors = SheetColors.onGlass(skin.palette)
+        val backdrop = env.backdrop.takeIf { skin.wallpaper != WallpaperKind.PHONE }
+        button.background = GlassDrawable(button, { backdrop }, colors.sheet, 99.dp, GlassKind.CARD, thickness = skin.look.glass)
+        val ink = colors.ink.toArgb()
+        val shades = ColorStateList(arrayOf(intArrayOf(-android.R.attr.state_enabled), intArrayOf()), intArrayOf(ColorUtils.setAlphaComponent(ink, 0x61), ink))
+        button.setTextColor(shades)
+        button.compoundDrawableTintList = shades
+        button.typeface = Typeface.create(ResourcesCompat.getFont(button.context, R.font.cosmic_jost), 550, false)
     }
 
     /** The launcher's message at the bottom of the screen. False where there is no theme. */
